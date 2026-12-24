@@ -1,0 +1,23 @@
+/* AI 비서 탭 정의 — 순서·이름·색. 자료는 data/{id}.js 에 있다. */
+window.VAR_INS_ASSISTANTS = [
+  { "id": "pickle", "name": "피클", "initial": "피", "a1": "#2E9E5B", "a2": "#6BCB8F", "role": "요약·문제·해설" },
+  { "id": "momo",   "name": "모모", "initial": "모", "a1": "#EF7F2C", "a2": "#F7B267", "role": "준비 중" },
+  { "id": "click",  "name": "클릭", "initial": "클", "a1": "#2F6FEB", "a2": "#6BA1F5", "role": "준비 중" },
+  { "id": "bird",   "name": "버드", "initial": "버", "a1": "#7C5CF0", "a2": "#A88CF6", "role": "준비 중" },
+  { "id": "hack",   "name": "하크", "initial": "하", "a1": "#0F766E", "a2": "#3FA79C", "role": "준비 중" },
+  { "id": "cue",    "name": "Cue",  "initial": "C", "a1": "#D9579B", "a2": "#EE8CBE", "role": "준비 중" },
+  { "id": "muse",   "name": "뮤즈", "initial": "뮤", "a1": "#C7374A", "a2": "#E58796", "role": "준비 중" }
+];
+
+/* 시험 정보 — 헤더 D-day 와 모의고사 기본값 */
+window.VAR_INS_EXAM = {
+  "name": "컴퓨터활용능력 2급 필기",
+  "short": "컴활 2급 필기",
+  "date": "2026-12-27",
+  "items": 40,
+  "minutes": 40,
+  "pass": 60,
+  "perSubject": 40,
+  "perItem": 5,
+  "passText": "과목당 40점 이상 + 평균 60점 이상"
+};

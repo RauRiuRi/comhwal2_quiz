@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""컴활 2급 필기 피클 탭 데이터 빌드.
+
+원본: tools/comhwal2_q.json (99문항: 1회차 40 · 2회차 40 · 2027 개정 19)
+      tools/comhwal2_summary.json (요약본 11장 40섹션)
+산출: data/pickle.js, data/pickle_summary.js
+사용: python3 tools/build_pickle.py
+"""
+import json
+import pathlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+
+EXAM = {
+    "items": 40,
+    "minutes": 40,
+    "pass": 60,
+    "perSubject": 40,
+    "perItem": 5,
+    "passText": "과목당 40점 이상 + 평균 60점 이상",
+}
+
+ROUNDS = [
+    {"id": "r1", "name": "1회차", "sub": "40문항"},
+    {"id": "r2", "name": "2회차", "sub": "40문항"},
+    {"id": "r3", "name": "2027 개정", "sub": "19문항"},
+]
+
+
+def main():
+    qs = json.loads((HERE / "comhwal2_q.json").read_text(encoding="utf-8"))
+    summ = json.loads((HERE / "comhwal2_summary.json").read_text(encoding="utf-8"))
+    ids = [q["id"] for q in qs]
+    assert len(ids) == len(set(ids)) == 99, "문항 id 중복/개수 오류"
+    for q in qs:
+        assert q["area"] in ("컴퓨터 일반", "스프레드시트 일반")
+        assert q["round"] in ("r1", "r2", "r3")
+        assert len(q["opts"]) == 4 and 0 <= q["ans"] < 4
+        assert q["opts"] == [o.strip() for o in q["opts"]]
+    payload = {"id": "pickle", "exam": EXAM, "rounds": ROUNDS, "questions": qs}
+    body = json.dumps(payload, ensure_ascii=False, indent=1)
+    (ROOT / "data" / "pickle.js").write_text(
+        "/* 컴활 2급 필기 99문항 — 1회차 40 · 2회차 40 · 2027 개정 19 (tools/build_pickle.py) */\n"
+        "window.VAR_INS_DATA = window.VAR_INS_DATA || {};\n"
+        "window.VAR_INS_DATA.pickle = " + body + ";\n",
+        encoding="utf-8",
+    )
+    (ROOT / "data" / "pickle_summary.js").write_text(
+        "/* 컴활 2급 필기 핵심요약 — 11장 40섹션 (tools/build_pickle.py)\n"
+        "   컴퓨터 일반 ①~④ · 스프레드시트 일반 ①~③ · 실기 함수/단축키 · 2027 개정 출제기준\n"
+        "   블록 타입: p(문단) · ul(목록) · table(표) · tip(초록 콜아웃) · trap(빨강 함정) */\n"
+        "window.VAR_INS_SUMMARY = window.VAR_INS_SUMMARY || {};\n"
+        "window.VAR_INS_SUMMARY.pickle = " + json.dumps(summ, ensure_ascii=False, indent=1) + ";\n",
+        encoding="utf-8",
+    )
+    from collections import Counter
+    print("wrote data/pickle.js", len(qs), "questions", dict(Counter(q["round"] for q in qs)), dict(Counter(q["area"] for q in qs)))
+    print("wrote data/pickle_summary.js", len(summ), "chapters", sum(len(c["sections"]) for c in summ), "sections")
+
+
+if __name__ == "__main__":
+    main()

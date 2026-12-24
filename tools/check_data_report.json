@@ -1,0 +1,73 @@
+{
+ "questions": 99,
+ "rounds": {
+  "r1": 40,
+  "r2": 40,
+  "r3": 19
+ },
+ "summary": {
+  "chapters": 11,
+  "sections": 40,
+  "kinds": {
+   "p": 14,
+   "table": 36,
+   "tip": 8,
+   "ul": 5,
+   "trap": 1
+  }
+ },
+ "stats": {
+  "r1": {
+   "n": 40,
+   "ans": [
+    10,
+    11,
+    10,
+    9
+   ],
+   "longest_ans": 9,
+   "longest_pct": 22.5,
+   "tie_longest_ans": 14
+  },
+  "r2": {
+   "n": 40,
+   "ans": [
+    10,
+    11,
+    9,
+    10
+   ],
+   "longest_ans": 9,
+   "longest_pct": 22.5,
+   "tie_longest_ans": 3
+  },
+  "r3": {
+   "n": 19,
+   "ans": [
+    7,
+    6,
+    2,
+    4
+   ],
+   "longest_ans": 10,
+   "longest_pct": 52.6,
+   "tie_longest_ans": 1
+  },
+  "all": {
+   "n": 99,
+   "ans": [
+    27,
+    28,
+    21,
+    23
+   ],
+   "longest_ans": 28,
+   "longest_pct": 28.3,
+   "tie_longest_ans": 18
+  }
+ },
+ "errors": [],
+ "warnings": [
+  "r3 가장 긴 보기가 (단독으로) 정답인 비율 52.6%"
+ ]
+}
