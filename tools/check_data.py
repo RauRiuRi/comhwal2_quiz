@@ -11,7 +11,7 @@ from collections import Counter
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 FORBIDDEN = ["\ubcc0\uc561", "GM" + "DB", "GM" + "AB", "GM" + "SB", "\ub4c0\ub808\uc774\uc158", "\uc608\uc815\uc774\uc728"]
-EXPECT = {"r1": 40, "r2": 40, "r3": 19}
+EXPECT = {"r1": 40, "r2": 40, "r3": 19, "r4": 40, "r5": 40}
 NEW_TABS = ["momo", "bird", "hack", "muse", "cue"]
 TAB_NAMES = {"momo": "모모", "bird": "버드", "hack": "하크", "muse": "뮤즈", "cue": "Cue"}
 AREA_OK = ("컴퓨터 일반", "스프레드시트 일반")
@@ -151,8 +151,8 @@ def main():
     ids = [q["id"] for q in qs]
     if len(ids) != len(set(ids)):
         errs.append("id 중복")
-    if len(qs) != 99:
-        errs.append(f"문항 수 {len(qs)} != 99")
+    if len(qs) != 179:
+        errs.append(f"문항 수 {len(qs)} != 179")
     cnt = Counter(q["round"] for q in qs)
     for r, n in EXPECT.items():
         if cnt[r] != n:
@@ -176,19 +176,33 @@ def main():
     stems = Counter(norm(q["stem"]) for q in qs)
     if any(v > 1 for v in stems.values()):
         errs.append("발문 중복: " + ", ".join(k for k, v in stems.items() if v > 1))
-    for r in ("r1", "r2"):
+    for r in ("r1", "r2", "r4", "r5"):
         a = Counter(q["area"] for q in qs if q["round"] == r)
         if a["컴퓨터 일반"] != 20 or a["스프레드시트 일반"] != 20:
             errs.append(f"{r} 과목 비중 {dict(a)}")
     r3 = [q for q in qs if q["round"] == "r3"]
     if any(q["area"] != "컴퓨터 일반" for q in r3):
         errs.append("r3 과목이 컴퓨터 일반이 아닌 문항")
+    # 1-2) data/pickle.js == 원본 JSON, 회차 메타(3회차 r4 · 4회차 r5 · 2027 개정 r3)
+    pk_data, _ = load_js_obj(ROOT / "data" / "pickle.js", r"window\.VAR_INS_DATA\.pickle\s*=\s*(\{.*\})\s*;\s*$")
+    if pk_data.get("questions") != qs:
+        errs.append("data/pickle.js 문항이 tools/comhwal2_q.json 과 다름")
+    rmeta = [(r.get("id"), r.get("name")) for r in pk_data.get("rounds", [])]
+    want_meta = [("r1", "1회차"), ("r2", "2회차"), ("r4", "3회차"), ("r5", "4회차"), ("r3", "2027 개정")]
+    if rmeta != want_meta:
+        errs.append(f"data/pickle.js rounds 메타 {rmeta} != {want_meta}")
+    for r in pk_data.get("rounds", []):
+        if r.get("id") in ("r4", "r5") and "https://www.itafterschool.kr/exam/" not in (r.get("source") or ""):
+            errs.append(f"data/pickle.js {r.get('id')} 출처 표기 누락")
 
     # 2) 정답 분포·보기 길이 편향
     stats = {}
     for label, sub in [("r1", [q for q in qs if q["round"] == "r1"]),
                        ("r2", [q for q in qs if q["round"] == "r2"]),
-                       ("r3", r3), ("all", qs)]:
+                       ("r3", r3),
+                       ("r4", [q for q in qs if q["round"] == "r4"]),
+                       ("r5", [q for q in qs if q["round"] == "r5"]),
+                       ("all", qs)]:
         dist = Counter(q["ans"] for q in sub)
         strict_long = 0
         tie_long = 0
@@ -266,12 +280,12 @@ def main():
         errs.append("localStorage 키 comhwal2_quiz_v1 아님")
     if "nh_risk_quiz_gemini_key_v1" not in app:
         errs.append("Gemini 공용 키 상수 없음")
-    if "comhwal2-quiz-v2" not in sw:
-        errs.append("sw.js CACHE 이름 v2 아님")
+    if "comhwal2-quiz-v3" not in sw:
+        errs.append("sw.js CACHE 이름 v3 아님")
     if "컴활2급" not in (ROOT / "manifest.json").read_text(encoding="utf-8"):
         errs.append("manifest short_name")
-    if "'v1.1'" not in app:
-        errs.append("VERSION_TAG v1.1 아님")
+    if "'v1.2'" not in app:
+        errs.append("VERSION_TAG v1.2 아님")
     if '"date": "2026-12-27"' not in js_as:
         errs.append("시험 날짜 2026-12-27 아님")
     if '"pass": 60' not in js_as or '"perSubject": 40' not in js_as:
