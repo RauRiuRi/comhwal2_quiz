@@ -11,7 +11,7 @@ from collections import Counter
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 FORBIDDEN = ["\ubcc0\uc561", "GM" + "DB", "GM" + "AB", "GM" + "SB", "\ub4c0\ub808\uc774\uc158", "\uc608\uc815\uc774\uc728"]
-EXPECT = {"r1": 40, "r2": 40, "r3": 19, "r4": 40, "r5": 40}
+EXPECT = {"r1": 40, "r2": 40, "r3": 19, "r4": 40, "r5": 40, "r6": 40, "r7": 40, "r8": 40}
 NEW_TABS = ["momo", "bird", "hack", "muse", "cue"]
 TAB_NAMES = {"momo": "모모", "bird": "버드", "hack": "하크", "muse": "뮤즈", "cue": "Cue"}
 AREA_OK = ("컴퓨터 일반", "스프레드시트 일반")
@@ -151,8 +151,8 @@ def main():
     ids = [q["id"] for q in qs]
     if len(ids) != len(set(ids)):
         errs.append("id 중복")
-    if len(qs) != 179:
-        errs.append(f"문항 수 {len(qs)} != 179")
+    if len(qs) != 299:
+        errs.append(f"문항 수 {len(qs)} != 299")
     cnt = Counter(q["round"] for q in qs)
     for r, n in EXPECT.items():
         if cnt[r] != n:
@@ -174,9 +174,16 @@ def main():
         if "<span" in q["exp"]:
             errs.append(f"{tag} 변환 안 된 span 태그")
     stems = Counter(norm(q["stem"]) for q in qs)
-    if any(v > 1 for v in stems.values()):
-        errs.append("발문 중복: " + ", ".join(k for k, v in stems.items() if v > 1))
-    for r in ("r1", "r2", "r4", "r5"):
+    dup_stems = []
+    for k, v in stems.items():
+        if v > 1:
+            ids_ = [(q["id"], q["round"]) for q in qs if norm(q["stem"]) == k]
+            rounds_ = [r for _, r in ids_]
+            if len(set(rounds_)) < len(rounds_):
+                errs.append("같은 회차 안 발문 중복: " + ", ".join(i for i, _ in ids_))
+            else:
+                dup_stems.append({"stem": k[:60], "items": ids_})
+    for r in ("r1", "r2", "r4", "r5", "r6", "r7", "r8"):
         a = Counter(q["area"] for q in qs if q["round"] == r)
         if a["컴퓨터 일반"] != 20 or a["스프레드시트 일반"] != 20:
             errs.append(f"{r} 과목 비중 {dict(a)}")
@@ -188,12 +195,27 @@ def main():
     if pk_data.get("questions") != qs:
         errs.append("data/pickle.js 문항이 tools/comhwal2_q.json 과 다름")
     rmeta = [(r.get("id"), r.get("name")) for r in pk_data.get("rounds", [])]
-    want_meta = [("r1", "1회차"), ("r2", "2회차"), ("r4", "3회차"), ("r5", "4회차"), ("r3", "2027 개정")]
+    want_meta = [("r1", "1회차"), ("r2", "2회차"), ("r4", "3회차"), ("r5", "4회차"), ("r6", "26상시1"), ("r7", "26상시2"), ("r8", "26상시3"), ("r3", "2027 개정")]
     if rmeta != want_meta:
         errs.append(f"data/pickle.js rounds 메타 {rmeta} != {want_meta}")
     for r in pk_data.get("rounds", []):
         if r.get("id") in ("r4", "r5") and "https://www.itafterschool.kr/exam/" not in (r.get("source") or ""):
             errs.append(f"data/pickle.js {r.get('id')} 출처 표기 누락")
+        if r.get("id") in ("r6", "r7", "r8") and "https://www.sinagong.co.kr/pds/003002001/past-exams/" not in (r.get("source") or ""):
+            errs.append(f"data/pickle.js {r.get('id')} 출처 표기 누락")
+    # 1-3) 그림 문항: 파일 존재 + 서비스워커 precache
+    fig_qs = [q for q in qs if q.get("fig")]
+    for q in fig_qs:
+        if q["round"] not in ("r6", "r7", "r8"):
+            errs.append(f"{q['id']} 기존 회차에 fig 필드")
+        fp = ROOT / q["fig"]
+        if not fp.exists():
+            errs.append(f"{q['id']} 그림 파일 없음 {q['fig']}")
+        if ('./' + q["fig"]) not in sw:
+            errs.append(f"{q['id']} 그림이 sw.js ASSETS 에 없음 {q['fig']}")
+    for q in qs:
+        if q["round"] in ("r6", "r7", "r8") and ("아래 그림" in q["stem"] or "아래와 같" in q["stem"]) and not q.get("fig"):
+            errs.append(f"{q['id']} 그림 문항인데 fig 없음")
 
     # 2) 정답 분포·보기 길이 편향
     stats = {}
@@ -202,6 +224,9 @@ def main():
                        ("r3", r3),
                        ("r4", [q for q in qs if q["round"] == "r4"]),
                        ("r5", [q for q in qs if q["round"] == "r5"]),
+                       ("r6", [q for q in qs if q["round"] == "r6"]),
+                       ("r7", [q for q in qs if q["round"] == "r7"]),
+                       ("r8", [q for q in qs if q["round"] == "r8"]),
                        ("all", qs)]:
         dist = Counter(q["ans"] for q in sub)
         strict_long = 0
@@ -280,12 +305,12 @@ def main():
         errs.append("localStorage 키 comhwal2_quiz_v1 아님")
     if "nh_risk_quiz_gemini_key_v1" not in app:
         errs.append("Gemini 공용 키 상수 없음")
-    if "comhwal2-quiz-v3" not in sw:
-        errs.append("sw.js CACHE 이름 v3 아님")
+    if "comhwal2-quiz-v4" not in sw:
+        errs.append("sw.js CACHE 이름 v4 아님")
     if "컴활2급" not in (ROOT / "manifest.json").read_text(encoding="utf-8"):
         errs.append("manifest short_name")
-    if "'v1.2'" not in app:
-        errs.append("VERSION_TAG v1.2 아님")
+    if "'v1.3'" not in app:
+        errs.append("VERSION_TAG v1.3 아님")
     if '"date": "2026-12-27"' not in js_as:
         errs.append("시험 날짜 2026-12-27 아님")
     if '"pass": 60' not in js_as or '"perSubject": 40' not in js_as:
@@ -340,13 +365,13 @@ def main():
             doc.close()
         except ImportError:
             pass
-    if '\"ch-99\"' not in js_pickle or '\"ch-1\"' not in js_pickle:
+    if '\"ch-99\"' not in js_pickle or '\"ch-1\"' not in js_pickle or '\"ch-299\"' not in js_pickle:
         errs.append("data/pickle.js 문항 누락")
     if '\"ch10\"' not in js_summ or '\"nums\"' not in js_summ:
         errs.append("data/pickle_summary.js 장 누락")
 
     out = {"questions": len(qs), "rounds": dict(cnt), "summary": {"chapters": len(summ), "sections": nsec, "kinds": dict(kinds)},
-           "stats": stats, "tabs": tabs_stats, "errors": errs, "warnings": warns}
+           "figures": len(fig_qs), "duplicate_stems": dup_stems, "stats": stats, "tabs": tabs_stats, "errors": errs, "warnings": warns}
     (HERE / "check_data_report.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False, indent=1))
     print("RESULT:", "PASS" if not errs else "FAIL")

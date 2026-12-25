@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """컴활 2급 필기 피클 탭 통합 검증 — 로컬 HTTP 서버 + Playwright(390×844 · 360 · 다크).
 
-검증: 7탭 · 피클 요약 11장 · 문제집(1·2·3·4회차/2027 개정/전체) · 즉시 채점(정답·오답·AI 변형 버튼·오답 재출제)
+검증: 7탭 · 피클 요약 11장 · 문제집(1·2·3·4회차/26상시1·2·3/2027 개정/전체) · 2026 상시 그림 문항 · 즉시 채점(정답·오답·AI 변형 버튼·오답 재출제)
       · 실전 모의고사 40분 타이머·과목별 성적·과락 · 해설집 · PDF 다운로드(HTTP 200·실제 다운로드)
       · 빈 탭 6개 · 360px 가로 넘침 없음 · 다크모드 · 콘솔 오류 0 · 404 0
 스크린샷: downloads/study/comhwal2_quiz_screens/
@@ -170,11 +170,11 @@ def main():
             check("탭 id 순서 피클·모모·클릭·버드·하크·Cue·뮤즈", [t["aid"] for t in tabs] == TAB_IDS, tabs)
             check("탭 이름", [t["name"] for t in tabs] == TAB_NAMES, [t["name"] for t in tabs])
             check("초성 배지", [t["av"] for t in tabs] == TAB_AV, [t["av"] for t in tabs])
-            check("버전 태그 v1.2", "v1.2" in page.locator(".foot").last.inner_text(), page.locator(".foot").last.inner_text()[-30:])
+            check("버전 태그 v1.3", "v1.3" in page.locator(".foot").last.inner_text(), page.locator(".foot").last.inner_text()[-30:])
             counts = page.evaluate("""() => { const D = window.VAR_INS_DATA;
                 return [D.pickle.questions.length, D.momo.questions.length, D.click.questions.length,
                         D.bird.questions.length, D.hack.questions.length, D.cue.questions.length, D.muse.questions.length]; }""")
-            check("문항 수 피클 179 · 모모 80 · 클릭 0 · 버드 80 · 하크 80 · Cue 80 · 뮤즈 80", counts == [179, 80, 0, 80, 80, 80, 80], counts)
+            check("문항 수 피클 299 · 모모 80 · 클릭 0 · 버드 80 · 하크 80 · Cue 80 · 뮤즈 80", counts == [299, 80, 0, 80, 80, 80, 80], counts)
             ex = page.evaluate("() => window.VAR_INS_EXAM")
             check("시험 정보 — 컴활 2급 필기 · 2026-12-27 · 40문항/40분 · 60/과목40",
                   ex["name"] == "컴퓨터활용능력 2급 필기" and ex["date"] == "2026-12-27" and ex["items"] == 40
@@ -182,12 +182,12 @@ def main():
             hdr = page.locator(".hdr-t h1").inner_text()
             sub = page.locator(".hdr-t p").inner_text()
             check("헤더 제목 '컴퓨터활용능력 2급 필기'", hdr == "컴퓨터활용능력 2급 필기", hdr)
-            check("헤더 부제 179문항 · 12월 27일 시험 · 평균 60점 합격",
-                  sub == "179문항 · 12월 27일 시험 · 평균 60점 합격", sub)
+            check("헤더 부제 299문항 · 12월 27일 시험 · 평균 60점 합격",
+                  sub == "299문항 · 12월 27일 시험 · 평균 60점 합격", sub)
             check("헤더 D-day 배지 '12.27 시험'", "12.27 시험" in page.locator(".dday").inner_text(), page.locator(".dday").inner_text())
             check("초기 콘솔·페이지 오류 0건", not errors, errors[:3])
 
-            print("\n[1] 서비스워커 — comhwal2-quiz-v3 · PDF 미포함")
+            print("\n[1] 서비스워커 — comhwal2-quiz-v4 · PDF 미포함")
             sw = page.evaluate("""async () => {
                 if (!('serviceWorker' in navigator)) return null;
                 try { await navigator.serviceWorker.ready; } catch (e) {}
@@ -196,7 +196,7 @@ def main():
                 for (const n of names) { const c = await caches.open(n); urls = urls.concat((await c.keys()).map(r => r.url)); }
                 return { names, urls };
             }""")
-            check("캐시 comhwal2-quiz-v3", sw is not None and any("comhwal2-quiz-v3" in n for n in sw["names"]), sw and sw["names"])
+            check("캐시 comhwal2-quiz-v4", sw is not None and any("comhwal2-quiz-v4" in n for n in sw["names"]), sw and sw["names"])
             check("data/pickle.js · pickle_summary.js precache", sw is not None and any(u.endswith("/data/pickle.js") for u in sw["urls"])
                   and any(u.endswith("/data/pickle_summary.js") for u in sw["urls"]))
             new_pre = ["momo.js", "momo_summary.js", "bird.js", "bird_summary.js", "hack.js", "hack_summary.js",
@@ -204,6 +204,9 @@ def main():
             missing_pre = [f for f in new_pre if not (sw is not None and any(u.endswith("/data/" + f) for u in sw["urls"]))]
             check("모모·버드·하크·뮤즈·Cue 데이터 10개 파일 precache", sw is not None and not missing_pre, missing_pre)
             check("캐시에 /pdfs/ 없음", sw is not None and not any("/pdfs/" in u for u in sw["urls"]))
+            fig_pre = ["ch-202.jpg","ch-211.jpg","ch-214.jpg","ch-216.jpg","ch-241.jpg","ch-242.jpg","ch-245.jpg","ch-250.jpg","ch-252.jpg","ch-254.jpg","ch-281.jpg","ch-285.jpg","ch-286.jpg","ch-289.jpg","ch-291.jpg","ch-293.jpg","ch-294.jpg","ch-296.jpg","ch-298.jpg"]
+            missing_fig = [f for f in fig_pre if not (sw is not None and any(u.endswith("/figs/pickle/" + f) for u in sw["urls"]))]
+            check("2026 그림 19개 precache", sw is not None and not missing_fig, missing_fig)
 
             print("\n[2] 피클 요약본 — 11장 40섹션")
             check("기본 하위 탭 = 요약본", page.locator(".hero h2").inner_text() == "피클 요약본", page.locator(".hero h2").inner_text())
@@ -242,13 +245,14 @@ def main():
             ch10.locator(".chh").click()
             page.evaluate("() => window.scrollTo(0,0)")
 
-            print("\n[3] 문제집 설정 — 1회차·2회차·3회차·4회차·2027 개정·전체")
+            print("\n[3] 문제집 설정 — 1회차·2회차·3회차·4회차·26상시1·2·3·2027 개정·전체")
             select_sub(page, "questions")
             check("제목 '피클 문제집'", "피클 문제집" in page.locator(".setup h3").inner_text(), page.locator(".setup h3").inner_text())
             rc = chips(page, "round")
-            check("세트 칩 6개 — 1회차 40 · 2회차 40 · 3회차 40 · 4회차 40 · 2027 개정 19 · 전체 179",
-                  len(rc) == 6 and rc[0] == "1회차 40문항" and rc[1] == "2회차 40문항" and rc[2] == "3회차 40문항"
-                  and rc[3] == "4회차 40문항" and rc[4] == "2027 개정 19문항" and rc[5] == "전체 179문항", rc)
+            check("세트 칩 9개 — 1·2·3·4회차 40 · 26상시1·2·3 40 · 2027 개정 19 · 전체 299",
+                  len(rc) == 9 and rc[0] == "1회차 40문항" and rc[1] == "2회차 40문항" and rc[2] == "3회차 40문항"
+                  and rc[3] == "4회차 40문항" and rc[4] == "26상시1 40문항" and rc[5] == "26상시2 40문항"
+                  and rc[6] == "26상시3 40문항" and rc[7] == "2027 개정 19문항" and rc[8] == "전체 299문항", rc)
             check("기본 선택 1회차", "on" in (page.locator("[data-act=round][data-val=r1]").get_attribute("class") or ""))
             check("기본 시작 버튼 40문항 풀기", "40문항 풀기" in page.locator("[data-act=start]").inner_text(), page.locator("[data-act=start]").inner_text())
             ac = chips(page, "area")
@@ -276,12 +280,33 @@ def main():
                   "40문항 풀기" in page.locator("[data-act=start]").inner_text() and ac5[1] == "컴퓨터 일반 20문항"
                   and ac5[2] == "스프레드시트 일반 20문항" and "2025 상시 2회" in page.locator(".setup .lb").first.inner_text(),
                   (page.locator("[data-act=start]").inner_text(), ac5, page.locator(".setup .lb").first.inner_text()))
+            page.locator("[data-act=round][data-val=r6]").click()
+            page.wait_for_timeout(150)
+            ac6 = chips(page, "area")
+            check("26상시1 칩 → 40문항 풀기 · 파트 컴퓨터 일반 20 · 스프레드시트 일반 20 · 2026 상시 1회",
+                  "40문항 풀기" in page.locator("[data-act=start]").inner_text() and ac6[1] == "컴퓨터 일반 20문항"
+                  and ac6[2] == "스프레드시트 일반 20문항" and "2026 상시 1회" in page.locator(".setup .lb").first.inner_text(),
+                  (page.locator("[data-act=start]").inner_text(), ac6, page.locator(".setup .lb").first.inner_text()))
+            page.locator("[data-act=round][data-val=r7]").click()
+            page.wait_for_timeout(150)
+            check("26상시2 칩 → 40문항 풀기 · 2026 상시 2회",
+                  "40문항 풀기" in page.locator("[data-act=start]").inner_text()
+                  and "2026 상시 2회" in page.locator(".setup .lb").first.inner_text(),
+                  page.locator(".setup .lb").first.inner_text())
+            page.locator("[data-act=round][data-val=r8]").click()
+            page.wait_for_timeout(150)
+            check("26상시3 칩 → 40문항 풀기 · 2026 상시 3회",
+                  "40문항 풀기" in page.locator("[data-act=start]").inner_text()
+                  and "2026 상시 3회" in page.locator(".setup .lb").first.inner_text(),
+                  page.locator(".setup .lb").first.inner_text())
+            check("390×844 회차 9칩 목록 넘침 없음", no_overflow(page))
+            shot(page, "v13_round_list.png")
             shot(page, "18_round_list.png")
             page.locator("[data-act=round][data-val=all]").click()
             page.wait_for_timeout(150)
             ac3 = chips(page, "area")
-            check("전체 파트 칩 — 전체 179 · 컴퓨터 일반 99 · 스프레드시트 일반 80",
-                  "179문항" in ac3[0] and ac3[1] == "컴퓨터 일반 99문항" and ac3[2] == "스프레드시트 일반 80문항" and "179문항 풀기" in page.locator("[data-act=start]").inner_text(), ac3)
+            check("전체 파트 칩 — 전체 299 · 컴퓨터 일반 159 · 스프레드시트 일반 140",
+                  "299문항" in ac3[0] and ac3[1] == "컴퓨터 일반 159문항" and ac3[2] == "스프레드시트 일반 140문항" and "299문항 풀기" in page.locator("[data-act=start]").inner_text(), ac3)
             page.locator("[data-act=round][data-val=r3]").click()
             page.wait_for_timeout(150)
             check("2027 개정 칩 → 19문항 풀기 · 파트 컴퓨터 일반 19",
@@ -303,6 +328,34 @@ def main():
                   len(st3["q"]["stem"]) > 10 and len(st3["q"]["opts"]) == 4 and all(o.strip() for o in st3["q"]["opts"]),
                   st3["q"]["stem"][:60])
             shot(page, "21_round3_quiz.png")
+            page.locator("[data-act=quiz-close]").click()
+            page.wait_for_timeout(200)
+
+            # 2026 상시 회차 — 문항 집합 · 표 그림 렌더
+            nfig = page.evaluate("() => window.VAR_INS_DATA.pickle.questions.filter(q => q.fig).length")
+            check("2026 상시 그림 문항 19개 (fig 필드)", nfig == 19, nfig)
+            page.locator("[data-act=round][data-val=r6]").click()
+            page.wait_for_timeout(120)
+            page.locator("[data-act=mode][data-mode=mock]").click()
+            page.wait_for_timeout(100)
+            page.locator("[data-act=start]").click()
+            page.wait_for_selector("#timer")
+            st6 = sess(page)
+            check("26상시1 첫 문항 ch-180 · 40문항 집합 ch-180~ch-219",
+                  st6["q"]["id"] == "ch-180" and st6["n"] == 40 and st6["ids"] == ["ch-%d" % i for i in range(180, 220)],
+                  (st6["q"]["id"], st6["n"]))
+            for _k in range(22):
+                page.locator("[data-act=next]").click()
+                page.wait_for_timeout(12)
+            st6b = sess(page)
+            check("26상시1 23번 문항 ch-202 (표 그림 문항)", st6b["q"]["id"] == "ch-202", st6b["q"]["id"])
+            page.wait_for_function("() => { const i = document.querySelector('.qfig img'); return !!(i && i.complete && i.naturalWidth > 0); }", timeout=6000)
+            fig = page.evaluate("() => { const i = document.querySelector('.qfig img'); return { src: i.getAttribute('src'), w: i.naturalWidth, h: i.naturalHeight }; }")
+            check("26상시1 23번 표 그림 렌더 — figs/pickle/ch-202.jpg 로드", fig["src"] == "figs/pickle/ch-202.jpg" and fig["w"] > 200 and fig["h"] > 150, fig)
+            check("그림 문항 화면 가로 넘침 없음", no_overflow(page))
+            page.locator(".qfig").scroll_into_view_if_needed()
+            page.wait_for_timeout(150)
+            shot(page, "v13_2026_fig_quiz.png")
             page.locator("[data-act=quiz-close]").click()
             page.wait_for_timeout(200)
             page.locator("[data-act=round][data-val=r1]").click()
@@ -502,7 +555,7 @@ def main():
             page.locator("[data-act=go-main]").last.click()
             page.wait_for_timeout(250)
 
-            print("\n[8] 전체(179문항) 모의고사 — 과목 20/20 균형 출제")
+            print("\n[8] 전체(299문항) 모의고사 — 과목 20/20 균형 출제")
             select_sub(page, "questions")
             page.locator("[data-act=round][data-val=all]").click()
             page.wait_for_timeout(150)
@@ -518,12 +571,13 @@ def main():
             page.locator("[data-act=quiz-close]").click()
             page.wait_for_timeout(200)
 
-            print("\n[9] 해설집 — 회차별 40·40·40·40·19·전체 179 · 검색")
+            print("\n[9] 해설집 — 회차별 40×7·19·전체 299 · 검색")
             select_sub(page, "explain")
             er = chips(page, "ex-round")
-            check("해설집 세트 칩 6개 — 1회차 40 · 2회차 40 · 3회차 40 · 4회차 40 · 2027 개정 19 · 전체 179",
-                  len(er) == 6 and er[0] == "1회차 40문항" and er[1] == "2회차 40문항" and er[2] == "3회차 40문항"
-                  and er[3] == "4회차 40문항" and er[4] == "2027 개정 19문항" and er[5] == "전체 179문항", er)
+            check("해설집 세트 칩 9개 — 1·2·3·4회차 40 · 26상시1·2·3 40 · 2027 개정 19 · 전체 299",
+                  len(er) == 9 and er[0] == "1회차 40문항" and er[1] == "2회차 40문항" and er[2] == "3회차 40문항"
+                  and er[3] == "4회차 40문항" and er[4] == "26상시1 40문항" and er[5] == "26상시2 40문항"
+                  and er[6] == "26상시3 40문항" and er[7] == "2027 개정 19문항" and er[8] == "전체 299문항", er)
             check("1회차 해설 40문항", page.locator(".ex").count() == 40, page.locator(".ex").count())
             page.locator(".ex").first.locator(".exh").click()
             page.wait_for_timeout(180)
@@ -565,15 +619,28 @@ def main():
             page.locator(".exh").first.scroll_into_view_if_needed()
             page.wait_for_timeout(120)
             shot(page, "20_round4_explain.png")
+            for rid_, first_id, last_id, nm in (("r6", "ch-180", "ch-219", "26상시1"), ("r7", "ch-220", "ch-259", "26상시2"), ("r8", "ch-260", "ch-299", "26상시3")):
+                page.locator("[data-act=ex-round][data-val=%s]" % rid_).click()
+                page.wait_for_timeout(180)
+                check("%s 해설 40문항 (%s~%s)" % (nm, first_id, last_id), page.locator(".ex").count() == 40
+                      and page.locator(".ex").first.get_attribute("data-qid") == first_id
+                      and page.locator(".ex").last.get_attribute("data-qid") == last_id,
+                      (page.locator(".ex").count(), page.locator(".ex").first.get_attribute("data-qid")))
+            check("26상시3 해설 ch-298 — 수식 그림 .qfig img 존재",
+                  page.locator('.ex[data-qid="ch-298"] .qfig img').count() == 1)
+            page.locator("[data-act=ex-round][data-val=r6]").click()
+            page.wait_for_timeout(180)
+            check("26상시1 해설 ch-211 — 찾기 대화상자 그림 .qfig img 존재",
+                  page.locator('.ex[data-qid="ch-211"] .qfig img').count() == 1)
             page.locator("[data-act=ex-round][data-val=r3]").click()
             page.wait_for_timeout(180)
             check("2027 개정 해설 19문항", page.locator(".ex").count() == 19, page.locator(".ex").count())
             page.locator("[data-act=ex-round][data-val=all]").click()
             page.wait_for_timeout(220)
-            check("전체 해설 179문항", page.locator(".ex").count() == 179, page.locator(".ex").count())
+            check("전체 해설 299문항", page.locator(".ex").count() == 299, page.locator(".ex").count())
             check("390×844 해설집 가로 넘침 없음", no_overflow(page))
 
-            print("\n[10] 하단 PDF 자료 다운로드 (3개)")
+            print("\n[10] 하단 PDF 자료 다운로드 (6개)")
             select_sub(page, "summary")
             check("PDF 영역 1개 · 제목 'PDF 자료 다운로드'",
                   page.locator("#pdfDownloads").count() == 1 and page.locator("#pdfDlTitle").inner_text() == "PDF 자료 다운로드")
@@ -582,9 +649,10 @@ def main():
                 return { text: li.innerText.replace(/\\s+/g, ' ').trim(), file: a.getAttribute('download'),
                          href: a.getAttribute('href'), type: a.getAttribute('type'), label: a.innerText.replace(/\\s+/g, ' ').trim() };
             })""")
-            check("항목 3개 (요약 · 문제지 · 정답해설지)", len(its) == 3, [x["file"] for x in its])
-            if len(its) == 3:
-                x0, x1, x2 = its
+            check("항목 6개 (요약 · 문제지 · 정답해설지 · 2026 상시 1·2·3)", len(its) == 6, [x["file"] for x in its])
+            if len(its) == 6:
+                x0, x1, x2 = its[0], its[1], its[2]
+                x3, x4, x5 = its[3], its[4], its[5]
                 check("요약 카드 — 컴활2급_핵심요약집.pdf · 10쪽 · 277 KB",
                       x0["file"] == "컴활2급_핵심요약집.pdf" and x0["href"] == "pdfs/pickle/comhwal2_summary.pdf"
                       and x0["type"] == "application/pdf" and "10쪽 · 277 KB" in x0["text"], x0)
@@ -594,6 +662,15 @@ def main():
                 check("해설지 카드 — 컴활2급_기출유형_정답및해설지.pdf · 9쪽 · 255 KB",
                       x2["file"] == "컴활2급_기출유형_정답및해설지.pdf" and x2["href"] == "pdfs/pickle/comhwal2_answers.pdf"
                       and x2["type"] == "application/pdf" and "9쪽 · 255 KB" in x2["text"], x2)
+                check("2026 상시1 카드 — 컴활2급_2026상시1회_기출문제.pdf · 5쪽 · 678 KB",
+                      x3["file"] == "컴활2급_2026상시1회_기출문제.pdf" and x3["href"] == "pdfs/pickle/comhwal2_2026_sangsi01.pdf"
+                      and x3["type"] == "application/pdf" and "5쪽 · 678 KB" in x3["text"], x3)
+                check("2026 상시2 카드 — 컴활2급_2026상시2회_기출문제.pdf · 5쪽 · 705 KB",
+                      x4["file"] == "컴활2급_2026상시2회_기출문제.pdf" and x4["href"] == "pdfs/pickle/comhwal2_2026_sangsi02.pdf"
+                      and x4["type"] == "application/pdf" and "5쪽 · 705 KB" in x4["text"], x4)
+                check("2026 상시3 카드 — 컴활2급_2026상시3회_기출문제.pdf · 7쪽 · 956 KB",
+                      x5["file"] == "컴활2급_2026상시3회_기출문제.pdf" and x5["href"] == "pdfs/pickle/comhwal2_2026_sangsi03.pdf"
+                      and x5["type"] == "application/pdf" and "7쪽 · 956 KB" in x5["text"], x5)
                 for x in its:
                     url = urllib.parse.urljoin(base, x["href"])
                     resp = page.request.head(url)
@@ -607,7 +684,10 @@ def main():
             shot(page, "12_pdf_downloads.png")
             dl_checks = [(0, "컴활2급_핵심요약집.pdf", 10, "핵심요약집"),
                          (1, "컴활2급_기출유형_문제지.pdf", 11, "기출유형 문제지"),
-                         (2, "컴활2급_기출유형_정답및해설지.pdf", 9, "정답 및 해설지")]
+                         (2, "컴활2급_기출유형_정답및해설지.pdf", 9, "정답 및 해설지"),
+                         (3, "컴활2급_2026상시1회_기출문제.pdf", 5, "2026"),
+                         (4, "컴활2급_2026상시2회_기출문제.pdf", 5, "2026"),
+                         (5, "컴활2급_2026상시3회_기출문제.pdf", 7, "2026")]
             for idx, fname, pages_exp, label in dl_checks:
                 with page.expect_download() as di:
                     page.locator("#pdfDownloads .dl-btn").nth(idx).click()
@@ -625,14 +705,14 @@ def main():
                     doc.close()
                 except Exception as e:
                     print("   pdf read err", e)
-                check("다운로드 — 한글 파일명(%s)" % label, dl.suggested_filename == fname, dl.suggested_filename)
+                check("다운로드 — 한글 파일명(%s)" % fname, dl.suggested_filename == fname, dl.suggested_filename)
                 check("다운로드 — %%PDF- · %d쪽 · 표지 '%s'" % (pages_exp, label),
                       data[:5] == b"%PDF-" and pages == pages_exp and label.replace(" ", "") in head_txt.replace(" ", "").replace("\n", ""),
                       (len(data), pages, head_txt[:30].replace("\n", " ")))
             for sub, label in (("questions", "문제집"), ("explain", "해설집")):
                 select_sub(page, sub)
-                check("%s 모드에서도 하단 PDF 영역 3개 유지" % label,
-                      page.locator("#pdfDownloads .dl-item").count() == 3 and page.locator("#pdfDlTitle").inner_text() == "PDF 자료 다운로드")
+                check("%s 모드에서도 하단 PDF 영역 6개 유지" % label,
+                      page.locator("#pdfDownloads .dl-item").count() == 6 and page.locator("#pdfDlTitle").inner_text() == "PDF 자료 다운로드")
 
             print("\n[11] 새 5개 탭 — 모모·버드·하크·뮤즈·Cue (요약·문제집·모의고사·해설집·PDF)")
             NEW_TABS = [
@@ -805,7 +885,7 @@ def main():
             check("360px 문제집(전체 칩) 넘침 없음", no_overflow(page))
             select_sub(page, "explain")
             page.wait_for_timeout(150)
-            check("360px 해설집(179문항) 넘침 없음", no_overflow(page))
+            check("360px 해설집(299문항) 넘침 없음", no_overflow(page))
             select_sub(page, "summary")
             page.locator(".chap .chh").first.click()
             page.wait_for_timeout(200)

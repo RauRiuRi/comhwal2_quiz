@@ -2,7 +2,7 @@
    앱 셸·데이터를 캐시해 오프라인에서도 열린다.
    데이터를 고칠 때는 아래 CACHE 이름의 버전을 올려야 폰에서 새 파일을 받는다.
    pdfs/ 아래 PDF 자료는 용량이 커서 precache(ASSETS)에 넣지 않고 요청 때마다 네트워크에서 받는다. */
-const CACHE = 'comhwal2-quiz-v3';
+const CACHE = 'comhwal2-quiz-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -23,6 +23,25 @@ const ASSETS = [
   './data/cue_summary.js',
   './data/muse.js',
   './data/muse_summary.js',
+  './figs/pickle/ch-202.jpg',
+  './figs/pickle/ch-211.jpg',
+  './figs/pickle/ch-214.jpg',
+  './figs/pickle/ch-216.jpg',
+  './figs/pickle/ch-241.jpg',
+  './figs/pickle/ch-242.jpg',
+  './figs/pickle/ch-245.jpg',
+  './figs/pickle/ch-250.jpg',
+  './figs/pickle/ch-252.jpg',
+  './figs/pickle/ch-254.jpg',
+  './figs/pickle/ch-281.jpg',
+  './figs/pickle/ch-285.jpg',
+  './figs/pickle/ch-286.jpg',
+  './figs/pickle/ch-289.jpg',
+  './figs/pickle/ch-291.jpg',
+  './figs/pickle/ch-293.jpg',
+  './figs/pickle/ch-294.jpg',
+  './figs/pickle/ch-296.jpg',
+  './figs/pickle/ch-298.jpg',
   './icon-192.png',
   './icon-512.png'
 ];

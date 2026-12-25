@@ -15,7 +15,7 @@
     '컴퓨터 일반': '1과목 컴퓨터 일반', '스프레드시트 일반': '2과목 스프레드시트 일반'
   };
   var ORDER = ['컴퓨터 일반', '스프레드시트 일반'];
-  var VERSION_TAG = 'v1.2';   /* v1.2: 피클 탭에 실제 기출 3회차(2025 상시 5회)·4회차(2025 상시 2회) 80문항 추가 (총 179문항) */
+  var VERSION_TAG = 'v1.3';   /* v1.3: 피클 탭에 2026 상시 1·2·3회 실제 기출 120문항 추가 + 그림 문항 이미지 표시 (총 299문항) */
   var STATE_V = 2;   /* v2: 문제집·해설집 기본 세트를 '전체'에서 첫 세트로 변경 */
 
   /* AI 탭별 PDF 자료 — 저장소 pdfs/{id}/ 의 실제 파일. 서비스워커가 미리 받아 두지 않는다. */
@@ -23,7 +23,10 @@
     pickle: [
       { href: 'pdfs/pickle/comhwal2_summary.pdf', file: '컴활2급_핵심요약집.pdf', title: '컴활 2급 핵심요약집', sub: '10쪽 · 11장 40섹션 (컴퓨터 일반 ①~④ · 스프레드시트 일반 ①~③ · 실기 함수·단축키 · 2027 개정)', pages: 10, size: '277 KB' },
       { href: 'pdfs/pickle/comhwal2_questions.pdf', file: '컴활2급_기출유형_문제지.pdf', title: '기출유형 문제지 (1·2회)', sub: '80문항 (회차당 40문항 · 4지선다) · 정답 미표시', pages: 11, size: '186 KB' },
-      { href: 'pdfs/pickle/comhwal2_answers.pdf', file: '컴활2급_기출유형_정답및해설지.pdf', title: '기출유형 정답·해설지 (1·2회)', sub: '빠른 정답표 2회차 + 80문항 해설·오답 포인트', pages: 9, size: '255 KB' }
+      { href: 'pdfs/pickle/comhwal2_answers.pdf', file: '컴활2급_기출유형_정답및해설지.pdf', title: '기출유형 정답·해설지 (1·2회)', sub: '빠른 정답표 2회차 + 80문항 해설·오답 포인트', pages: 9, size: '255 KB' },
+      { href: 'pdfs/pickle/comhwal2_2026_sangsi01.pdf', file: '컴활2급_2026상시1회_기출문제.pdf', title: '2026 상시 1회 기출문제', sub: '5쪽 · 40문항 + 정답표 (길벗 시나공)', pages: 5, size: '678 KB' },
+      { href: 'pdfs/pickle/comhwal2_2026_sangsi02.pdf', file: '컴활2급_2026상시2회_기출문제.pdf', title: '2026 상시 2회 기출문제', sub: '5쪽 · 40문항 + 정답표 (길벗 시나공)', pages: 5, size: '705 KB' },
+      { href: 'pdfs/pickle/comhwal2_2026_sangsi03.pdf', file: '컴활2급_2026상시3회_기출문제.pdf', title: '2026 상시 3회 기출문제·해설', sub: '7쪽 · 40문항 + 정답·해설 (길벗 시나공)', pages: 7, size: '956 KB' }
     ],
     momo: [
       { href: 'pdfs/momo/momo_summary.pdf', file: '컴활2급_모모_핵심요약본.pdf', title: '모모 핵심 요약본', sub: '4쪽 · 8장 17섹션 (Windows 10·Excel 2021 · 컴퓨터 일반 ①~③ · 스프레드시트 ①~③ · 시험 직전 치트시트)', pages: 4, size: '254 KB' },
@@ -59,6 +62,10 @@
     s = s.replace(/&lt;(\/?)(u|b)&gt;/gi, '<$1$2>');
     s = s.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
     return s;
+  }
+  function figHtml(q) {
+    if (!q || !q.fig) return '';
+    return '<figure class="qfig"><img src="' + esc(q.fig) + '" alt="문제 그림" loading="lazy"></figure>';
   }
   var ICONS = {
     book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/>',
@@ -666,7 +673,7 @@
     }
 
     var card = '<div class="card qcard" style="--ac:' + a.a1 + '">' +
-      meta + '<div class="qstem">' + rich(q.stem) + '</div>' +
+      meta + '<div class="qstem">' + rich(q.stem) + '</div>' + figHtml(q) +
       '<div class="opts" style="--ac:' + a.a1 + ';--ac2:' + a.a2 + '">' + opts + '</div>' + fb + '</div>';
 
     var last = SESS.i >= SESS.questions.length - 1;
@@ -1010,7 +1017,7 @@
         '<span class="badge">' + typeLabel(q) + '</span>' +
         (it.ai ? '<span class="badge ac" style="--ac:' + a.a1 + '">🤖 AI 변형</span>' : '') +
         (w.n ? '<span class="badge warn">' + w.n + '번 틀림</span>' : '') + '</div>' +
-        '<b style="font-size:13.5px;line-height:1.55">' + rich(q.stem) + '</b>' + expHtml +
+        '<b style="font-size:13.5px;line-height:1.55">' + rich(q.stem) + '</b>' + figHtml(q) + expHtml +
         '<div class="row" style="margin-top:9px;gap:6px">' +
         '<button class="chip" data-act="' + (it.ai ? 'wrong-exp' : 'wrong-open') + '" data-id="' + esc(q.id) + '">해설 보기</button>' +
         '<button class="chip" data-act="wrong-remove" data-id="' + esc(q.id) + '"' + (it.ai ? ' data-ai="1"' : '') + '>' + icon('trash', 13) + '빼기</button>' +
@@ -1056,7 +1063,7 @@
         '<span class="badge">' + typeLabel(q) + '</span>' +
         '<span class="badge ' + (p.wrong[q.id] ? 'warn' : '') + '">' + (p.wrong[q.id] ? '오답 ' + p.wrong[q.id].n + '회' : (p.prog[q.id] && p.prog[q.id].ok ? '정답' : '미학습')) + '</span>' +
         '</span></span><span class="cv">' + icon('chevron', 18) + '</span></button>' +
-        '<div class="ebdy">' +
+        '<div class="ebdy">' + figHtml(q) +
         '<div class="opts" style="--ac:' + a.a1 + '">' + q.opts.map(function (o, k) {
           return '<div class="opt' + (k === q.ans ? ' ok' : ' dim') + '"><span class="ob">' +
             (q.opts.length === 2 ? (k === 0 ? 'O' : 'X') : CIRC[k]) + '</span><span class="ot">' + rich(o) + '</span>' +

@@ -369,6 +369,10 @@ u { text-underline-offset: 3px; }
 
 .qcard { padding: 16px 15px; margin-bottom: 12px; }
 .qstem { font-size: 16px; font-weight: 700; line-height: 1.55; letter-spacing: -.35px; }
+.qfig { margin: 10px 0 0; padding: 0; }
+.qfig img { display: block; max-width: 100%; height: auto; margin: 0 auto; border: 1px solid var(--line, #e3e6ea); border-radius: 10px; background: #fff; }
+.ex .ebdy .qfig { margin: 0 0 10px; }
+.ex .ebdy .qfig img { margin: 0; }
 .opts { display: grid; gap: 8px; margin-top: 16px; }
 .opt {
   display: flex; align-items: flex-start; gap: 10px; width: 100%;
