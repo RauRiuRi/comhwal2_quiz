@@ -1,8 +1,8 @@
 # 자료 넣는 방법 (다른 AI 탭 채우기)
 
 이 앱은 **AI 비서 7탭 × (요약본 · 문제집 · 해설집)** 구조입니다.
-지금은 **피클 탭**만 채워져 있습니다 — `data/pickle.js`(99문항: 1회차 40 · 2회차 40 · 2027 개정 19) + `data/pickle_summary.js`(요약본 11장 40섹션).
-나머지 6탭(모모 · 클릭 · 버드 · 하크 · Cue · 뮤즈)은 빈 템플릿이라 ‘아직 없어요’ 안내 화면이 나옵니다.
+v1.1까지 **피클 · 모모 · 버드 · 하크 · Cue · 뮤즈 6탭**이 채워져 있습니다 — 피클 99문항(1회차 40 · 2회차 40 · 2027 개정 19) + 5탭 각 80문항(1회차 40 · 2회차 40)과 요약본.
+**클릭 탭**만 빈 템플릿이라 ‘아직 없어요’ 안내 화면이 나옵니다.
 
 수호님이 보내준 자료(텍스트·PDF·사진)를 정리해 **해당 id 파일 하나만** 채우면 앱을 고치지 않아도 바로 렌더링됩니다.
 파일은 이미 `index.html`에 로드되어 있으므로 새 파일을 추가할 필요가 없습니다.
@@ -12,12 +12,12 @@
 | 탭 | 파일 |
 |---|---|
 | 피클 | `data/pickle.js` (문제) + `data/pickle_summary.js` (요약) — 생성물 `tools/build_pickle.py` |
-| 모모 | `data/momo.js` (빈 템플릿) |
+| 모모 | `data/momo.js` + `data/momo_summary.js` — 생성물 `tools/build_tabs.py` |
 | 클릭 | `data/click.js` (빈 템플릿) |
-| 버드 | `data/bird.js` (빈 템플릿) |
-| 하크 | `data/hack.js` (빈 템플릿) |
-| Cue | `data/cue.js` (빈 템플릿) |
-| 뮤즈 | `data/muse.js` (빈 템플릿) |
+| 버드 | `data/bird.js` + `data/bird_summary.js` |
+| 하크 | `data/hack.js` + `data/hack_summary.js` |
+| Cue | `data/cue.js` + `data/cue_summary.js` |
+| 뮤즈 | `data/muse.js` + `data/muse_summary.js` |
 
 ## 문제집·해설집 (questions)
 

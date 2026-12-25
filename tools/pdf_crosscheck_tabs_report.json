@@ -1,0 +1,74 @@
+{
+ "tabs": {
+  "momo": {
+   "pdfs": [
+    "momo_mock_2sets.pdf",
+    "momo_summary.pdf"
+   ],
+   "questions": 80,
+   "checked_stem": 80,
+   "checked_opt": 320,
+   "checked_exp": 80,
+   "ans_table_match": 80,
+   "ans_expl_marker_match": 80,
+   "mismatches": [],
+   "ok": true
+  },
+  "bird": {
+   "pdfs": [
+    "bird_summary_and_mock_2sets.pdf"
+   ],
+   "questions": 80,
+   "checked_stem": 80,
+   "checked_opt": 320,
+   "checked_exp": 80,
+   "ans_table_match": 80,
+   "ans_expl_marker_match": 0,
+   "mismatches": [],
+   "ok": true
+  },
+  "hack": {
+   "pdfs": [
+    "hack_mock_2sets.pdf",
+    "hack_summary.pdf"
+   ],
+   "questions": 80,
+   "checked_stem": 80,
+   "checked_opt": 320,
+   "checked_exp": 80,
+   "ans_table_match": 80,
+   "ans_expl_marker_match": 80,
+   "mismatches": [],
+   "ok": true
+  },
+  "muse": {
+   "pdfs": [
+    "muse_summary_and_mock_2sets.pdf"
+   ],
+   "questions": 80,
+   "checked_stem": 80,
+   "checked_opt": 320,
+   "checked_exp": 80,
+   "ans_table_match": 80,
+   "ans_expl_marker_match": 80,
+   "mismatches": [],
+   "ok": true
+  },
+  "cue": {
+   "pdfs": [
+    "cue_answers.pdf",
+    "cue_questions.pdf",
+    "cue_summary.pdf"
+   ],
+   "questions": 80,
+   "checked_stem": 80,
+   "checked_opt": 320,
+   "checked_exp": 80,
+   "ans_table_match": 80,
+   "ans_expl_marker_match": 80,
+   "mismatches": [],
+   "ok": true
+  }
+ },
+ "errors": []
+}

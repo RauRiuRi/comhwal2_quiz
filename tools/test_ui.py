@@ -79,19 +79,19 @@ def select_sub(page, sub):
     page.wait_for_timeout(220)
 
 
-def sess(page):
-    return page.evaluate("""() => {
+def sess(page, aid="pickle"):
+    return page.evaluate("""(aid) => {
         const raw = localStorage.getItem('comhwal2_quiz_v1');
         if (!raw) return null;
         const s = JSON.parse(raw);
-        const p = s.per && s.per.pickle;
+        const p = s.per && s.per[aid];
         if (!p || !p.session) return null;
         const st = p.session;
         return { i: st.i, n: st.questions.length, q: st.questions[st.i], mode: st.mode,
                  ids: st.questions.map(q => q.id), title: st.title,
                  answers: Object.keys(st.answers || {}).length,
                  areas: st.questions.map(q => q.area) };
-    }""")
+    }""", aid)
 
 
 def state(page):
@@ -116,14 +116,14 @@ def gemini_mock(route):
     route.fulfill(status=200, content_type="application/json", body=json.dumps(payload, ensure_ascii=False))
 
 
-def answer_all(page, correct_fn, submit_last=True):
+def answer_all(page, correct_fn, submit_last=True, aid="pickle"):
     """모의고사 40문항 풀이. correct_fn(i) -> True면 정답, False면 오답 선택."""
     for i in range(40):
-        a = page.evaluate("""() => {
+        a = page.evaluate("""(aid) => {
             const s = JSON.parse(localStorage.getItem('comhwal2_quiz_v1'));
-            const st = s.per.pickle.session;
+            const st = s.per[aid].session;
             return { ans: st.questions[st.i].ans, n: st.questions.length };
-        }""")
+        }""", aid)
         pick = a["ans"] if correct_fn(i) else (a["ans"] + 1) % 4
         page.locator(".opt").nth(pick).click()
         page.wait_for_timeout(12)
@@ -170,11 +170,11 @@ def main():
             check("탭 id 순서 피클·모모·클릭·버드·하크·Cue·뮤즈", [t["aid"] for t in tabs] == TAB_IDS, tabs)
             check("탭 이름", [t["name"] for t in tabs] == TAB_NAMES, [t["name"] for t in tabs])
             check("초성 배지", [t["av"] for t in tabs] == TAB_AV, [t["av"] for t in tabs])
-            check("버전 태그 v1.0", "v1.0" in page.locator(".foot").last.inner_text(), page.locator(".foot").last.inner_text()[-30:])
+            check("버전 태그 v1.1", "v1.1" in page.locator(".foot").last.inner_text(), page.locator(".foot").last.inner_text()[-30:])
             counts = page.evaluate("""() => { const D = window.VAR_INS_DATA;
                 return [D.pickle.questions.length, D.momo.questions.length, D.click.questions.length,
                         D.bird.questions.length, D.hack.questions.length, D.cue.questions.length, D.muse.questions.length]; }""")
-            check("문항 수 피클 99 · 나머지 6탭 0", counts == [99, 0, 0, 0, 0, 0, 0], counts)
+            check("문항 수 피클 99 · 모모 80 · 클릭 0 · 버드 80 · 하크 80 · Cue 80 · 뮤즈 80", counts == [99, 80, 0, 80, 80, 80, 80], counts)
             ex = page.evaluate("() => window.VAR_INS_EXAM")
             check("시험 정보 — 컴활 2급 필기 · 2026-12-27 · 40문항/40분 · 60/과목40",
                   ex["name"] == "컴퓨터활용능력 2급 필기" and ex["date"] == "2026-12-27" and ex["items"] == 40
@@ -187,7 +187,7 @@ def main():
             check("헤더 D-day 배지 '12.27 시험'", "12.27 시험" in page.locator(".dday").inner_text(), page.locator(".dday").inner_text())
             check("초기 콘솔·페이지 오류 0건", not errors, errors[:3])
 
-            print("\n[1] 서비스워커 — comhwal2-quiz-v1 · PDF 미포함")
+            print("\n[1] 서비스워커 — comhwal2-quiz-v2 · PDF 미포함")
             sw = page.evaluate("""async () => {
                 if (!('serviceWorker' in navigator)) return null;
                 try { await navigator.serviceWorker.ready; } catch (e) {}
@@ -196,9 +196,13 @@ def main():
                 for (const n of names) { const c = await caches.open(n); urls = urls.concat((await c.keys()).map(r => r.url)); }
                 return { names, urls };
             }""")
-            check("캐시 comhwal2-quiz-v1", sw is not None and any("comhwal2-quiz-v1" in n for n in sw["names"]), sw and sw["names"])
+            check("캐시 comhwal2-quiz-v2", sw is not None and any("comhwal2-quiz-v2" in n for n in sw["names"]), sw and sw["names"])
             check("data/pickle.js · pickle_summary.js precache", sw is not None and any(u.endswith("/data/pickle.js") for u in sw["urls"])
                   and any(u.endswith("/data/pickle_summary.js") for u in sw["urls"]))
+            new_pre = ["momo.js", "momo_summary.js", "bird.js", "bird_summary.js", "hack.js", "hack_summary.js",
+                       "cue.js", "cue_summary.js", "muse.js", "muse_summary.js"]
+            missing_pre = [f for f in new_pre if not (sw is not None and any(u.endswith("/data/" + f) for u in sw["urls"]))]
+            check("모모·버드·하크·뮤즈·Cue 데이터 10개 파일 precache", sw is not None and not missing_pre, missing_pre)
             check("캐시에 /pdfs/ 없음", sw is not None and not any("/pdfs/" in u for u in sw["urls"]))
 
             print("\n[2] 피클 요약본 — 11장 40섹션")
@@ -573,22 +577,165 @@ def main():
                 check("%s 모드에서도 하단 PDF 영역 3개 유지" % label,
                       page.locator("#pdfDownloads .dl-item").count() == 3 and page.locator("#pdfDlTitle").inner_text() == "PDF 자료 다운로드")
 
-            print("\n[11] 빈 탭 6개 — 준비 중 화면")
-            for aid, name in [("momo", "모모"), ("click", "클릭"), ("bird", "버드"), ("hack", "하크"), ("cue", "Cue"), ("muse", "뮤즈")]:
+            print("\n[11] 새 5개 탭 — 모모·버드·하크·뮤즈·Cue (요약·문제집·모의고사·해설집·PDF)")
+            NEW_TABS = [
+                ("momo", "모모", "mm", 8, 17, [
+                    ("momo_summary.pdf", "컴활2급_모모_핵심요약본.pdf", 4),
+                    ("momo_mock_2sets.pdf", "컴활2급_모모_모의기출_2회분.pdf", 6)]),
+                ("bird", "버드", "bd", 4, 11, [
+                    ("bird_summary_and_mock_2sets.pdf", "컴활2급_버드_단기합격_요약과_모의고사_2회.pdf", 16)]),
+                ("hack", "하크", "hk", 3, 5, [
+                    ("hack_summary.pdf", "컴활2급_하크_핵심요약.pdf", 2),
+                    ("hack_mock_2sets.pdf", "컴활2급_하크_실전모의고사_2회.pdf", 16)]),
+                ("muse", "뮤즈", "ms", 8, 21, [
+                    ("muse_summary_and_mock_2sets.pdf", "컴활2급_뮤즈_요약본과_모의고사_2회차.pdf", 18)]),
+                ("cue", "Cue", "cu", 7, 12, [
+                    ("cue_summary.pdf", "컴활2급_Cue_이틀합격_압축요약.pdf", 6),
+                    ("cue_questions.pdf", "컴활2급_Cue_실전연습_2회분_문제지.pdf", 8),
+                    ("cue_answers.pdf", "컴활2급_Cue_정답및해설.pdf", 5)]),
+            ]
+            for aid, name, prefix, nch, nsec, pdfs in NEW_TABS:
                 select_tab(page, aid)
                 select_sub(page, "summary")
-                t = page.locator(".empty").inner_text() if page.locator(".empty").count() else ""
-                check("%s 요약본 — 빈 상태 안내 · PDF 없음 · 넘침 없음" % name,
-                      ("%s 요약본이 아직 없어요" % name) in t and page.locator("#pdfDownloads").count() == 0 and no_overflow(page), t[:40])
-                if aid == "momo":
-                    shot(page, "13_empty_tab.png")
-                    select_sub(page, "questions")
-                    check("모모 문제집 — 빈 상태 안내", "모모 문제집이 아직 없어요" in page.locator(".empty").inner_text())
-                    select_sub(page, "explain")
-                    check("모모 해설집 — 빈 상태 안내", "모모 해설집이 아직 없어요" in page.locator(".empty").inner_text())
+                check("%s 요약본 — 히어로 '%s 요약본' · %d개 장 · %d개 핵심 카드" % (name, name, nch, nsec),
+                      page.locator(".hero h2").inner_text() == ("%s 요약본" % name)
+                      and ("%d개 장 · %d개 핵심 카드" % (nch, nsec)) in page.locator(".hero p").inner_text(),
+                      (page.locator(".hero h2").inner_text(), page.locator(".hero p").inner_text()))
+                check("%s 요약본 — 장 카드 %d개 · 첫 장 ★" % (name, nch),
+                      page.locator(".chap").count() == nch and page.locator(".chap .cn").first.inner_text().strip() == "★",
+                      (page.locator(".chap").count(), page.locator(".chap .cn").first.inner_text()))
+                check("%s 요약본 390×844 가로 넘침 없음" % name, no_overflow(page))
+                shot(page, "%s_summary.png" % aid)
+                page.locator(".chap .chh").first.click()
+                page.wait_for_timeout(220)
+                check("%s 요약 첫 장 펼침 — 섹션·표 렌더" % name,
+                      page.locator(".chap").first.locator(".sect").count() >= 1
+                      and page.locator(".chap").first.locator(".tbl table").count() >= 1,
+                      (page.locator(".chap").first.locator(".sect").count(),
+                       page.locator(".chap").first.locator(".tbl table").count()))
+                page.locator(".chap .chh").first.click()
+                page.wait_for_timeout(120)
+                page.evaluate("() => window.scrollTo(0,0)")
+
+                select_sub(page, "questions")
+                check("%s 문제집 — 제목 '%s 문제집' · 세트 3칩 (1회차 40 · 2회차 40 · 전체 80)" % (name, name),
+                      ("%s 문제집" % name) in page.locator(".setup h3").inner_text()
+                      and chips(page, "round") == ["1회차 40문항", "2회차 40문항", "전체 80문항"], chips(page, "round"))
+                ac = chips(page, "area")
+                check("%s 문제집 — 파트 3칩 (전체 40 · 컴퓨터 일반 20 · 스프레드시트 일반 20)" % name,
+                      len(ac) == 3 and "40문항" in ac[0] and ac[1] == "컴퓨터 일반 20문항" and ac[2] == "스프레드시트 일반 20문항", ac)
+                shot(page, "%s_quiz_setup.png" % aid)
+                page.locator("[data-act=mode][data-mode=instant]").click()
+                page.wait_for_timeout(100)
+                page.locator("[data-act=start]").click()
+                page.wait_for_selector(".qcard")
+                st = sess(page, aid)
+                check("%s 즉시 채점 1번 문항 %s-1 · 1 / 40" % (name, prefix),
+                      st is not None and st["q"]["id"] == ("%s-1" % prefix) and st["n"] == 40
+                      and "1 / 40" in page.locator(".qt span").inner_text(), None if st is None else (st["q"]["id"], st["n"]))
+                page.locator(".opt").nth(st["q"]["ans"]).click()
+                page.wait_for_timeout(220)
+                check("%s 정답 피드백 '정답이에요' + 해설" % name,
+                      "정답이에요" in page.locator(".fback .fh").inner_text() and len(page.locator(".fback .fb").inner_text()) > 5,
+                      page.locator(".fback .fh").inner_text())
+                check("%s 즉시 채점 화면 가로 넘침 없음" % name, no_overflow(page))
+                shot(page, "%s_quiz.png" % aid)
+                page.locator("[data-act=quiz-close]").click()
+                page.wait_for_timeout(200)
+
+                # 실전 모의고사 — 40분 타이머 · 전부 정답 → 100점 합격
+                select_sub(page, "questions")
+                page.locator("[data-act=round][data-val=r1]").click()
+                page.wait_for_timeout(120)
+                page.locator("[data-act=mode][data-mode=mock]").click()
+                page.wait_for_timeout(120)
+                page.locator("[data-act=start]").click()
+                page.wait_for_selector("#timer")
+                t0 = page.locator("#timer").inner_text().strip()
+                check("%s 모의고사 — 타이머 40:00 · 1 / 40 · '모의고사'" % name,
+                      (t0.startswith("40:") or t0.startswith("39:")) and "1 / 40" in page.locator(".qt span").inner_text()
+                      and "모의고사" in page.locator(".qt span").inner_text(), (t0, page.locator(".qt span").inner_text()))
+                answer_all(page, lambda i: True, aid=aid)
+                check("%s 모의고사 만점 — 100점 · 합격 기준 통과 · 과목별 2줄 100점 통과" % name,
+                      page.locator(".score-ring .sv b").inner_text() == "100"
+                      and "합격 기준을 넘었어요!" in page.locator(".result h2").inner_text()
+                      and page.locator(".parts .prow").count() == 2
+                      and all("100점" in page.locator(".parts .prow").nth(k).inner_text() and "통과" in page.locator(".parts .prow").nth(k).inner_text() for k in (0, 1)),
+                      page.locator(".score-ring .sv b").inner_text())
+                shot(page, "%s_mock_result.png" % aid)
+                page.locator("[data-act=go-main]").last.click()
+                page.wait_for_timeout(250)
+
+                # 해설집
+                select_sub(page, "explain")
+                er = chips(page, "ex-round")
+                check("%s 해설집 — 세트 3칩 · 1회차 40문항" % name,
+                      er == ["1회차 40문항", "2회차 40문항", "전체 80문항"] and page.locator(".ex").count() == 40, er)
+                page.locator(".ex").first.locator(".exh").click()
+                page.wait_for_timeout(180)
+                ex0 = page.locator(".ex").first
+                no = ex0.locator(".ansline").inner_text()
+                check("%s 해설집 첫 문항 펼침 — 정답 줄 · 해설" % name,
+                      ex0.locator(".ansline").count() == 1 and no.startswith("정답 ") and len(ex0.locator(".expbox").inner_text()) > 5, no)
+                page.locator("[data-act=ex-round][data-val=all]").click()
+                page.wait_for_timeout(200)
+                check("%s 해설집 전체 80문항" % name, page.locator(".ex").count() == 80, page.locator(".ex").count())
+
+                # PDF 자료 다운로드
+                select_sub(page, "summary")
+                its = page.evaluate("""() => Array.from(document.querySelectorAll('#pdfDownloads .dl-item')).map(li => {
+                    const a = li.querySelector('a.dl-btn');
+                    return { file: a.getAttribute('download'), href: a.getAttribute('href'), type: a.getAttribute('type'),
+                             text: li.innerText.replace(/\\s+/g, ' ').trim() };
+                })""")
+                check("%s PDF 영역 — 항목 %d개 · 제목 'PDF 자료 다운로드'" % (name, len(pdfs)),
+                      page.locator("#pdfDownloads").count() == 1 and len(its) == len(pdfs)
+                      and page.locator("#pdfDlTitle").inner_text() == "PDF 자료 다운로드", [x["file"] for x in its])
+                for x, (fn, kf, pg_exp) in zip(its, pdfs):
+                    check("%s PDF 카드 — %s · %s · %d쪽" % (name, fn, kf, pg_exp),
+                          x["href"] == ("pdfs/%s/%s" % (aid, fn)) and x["file"] == kf and x["type"] == "application/pdf"
+                          and ("%d쪽" % pg_exp) in x["text"], x)
+                    resp = page.request.head(urllib.parse.urljoin(base, x["href"]))
+                    check("%s PDF HEAD 200 · application/pdf — %s" % (name, x["href"]),
+                          resp.status == 200 and (resp.headers.get("content-type") or "").startswith("application/pdf"),
+                          (resp.status, resp.headers.get("content-type")))
+                with page.expect_download() as di:
+                    page.locator("#pdfDownloads .dl-btn").first.click()
+                dl = di.value
+                saved = Path(tempfile.mkdtemp(prefix="comhwal2_pdf_")) / "x.pdf"
+                dl.save_as(str(saved))
+                data = saved.read_bytes()
+                pages_n = None
+                try:
+                    import pymupdf as fitz
+                    doc = fitz.open(str(saved)); pages_n = len(doc); doc.close()
+                except Exception as e:
+                    print("   pdf read err", e)
+                check("%s PDF 다운로드 — %s · %%PDF- · %d쪽" % (name, pdfs[0][1], pdfs[0][2]),
+                      dl.suggested_filename == pdfs[0][1] and data[:5] == b"%PDF-" and pages_n == pdfs[0][2],
+                      (dl.suggested_filename, pages_n))
+                page.evaluate("""() => { const el = document.querySelector('#pdfDownloads');
+                    if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 150)); }""")
+                page.wait_for_timeout(180)
+                check("%s PDF 영역 화면에 보임 · 가로 넘침 없음" % name,
+                      page.locator("#pdfDownloads").is_visible() and no_overflow(page))
+                shot(page, "%s_pdf.png" % aid)
+
+            # 구 클릭 탭은 여전히 빈 상태 안내
+            select_tab(page, "click")
+            select_sub(page, "summary")
+            t = page.locator(".empty").inner_text() if page.locator(".empty").count() else ""
+            check("클릭 요약본 — 빈 상태 안내 · PDF 없음 · 넘침 없음",
+                  "클릭 요약본이 아직 없어요" in t and page.locator("#pdfDownloads").count() == 0 and no_overflow(page), t[:40])
+            shot(page, "13_empty_tab.png")
+            select_sub(page, "questions")
+            check("클릭 문제집 — 빈 상태 안내", "클릭 문제집이 아직 없어요" in page.locator(".empty").inner_text())
+            select_sub(page, "explain")
+            check("클릭 해설집 — 빈 상태 안내", "클릭 해설집이 아직 없어요" in page.locator(".empty").inner_text())
             select_tab(page, "pickle")
             select_sub(page, "summary")
             check("피클 복귀 — 요약본 정상", "피클 요약본" in page.locator(".hero h2").inner_text())
+            check("새 5탭 검증 중 콘솔·페이지 오류 0건", not errors, errors[:3])
 
             print("\n[12] 360px 모바일 폭 — 가로 넘침 없음")
             page.set_viewport_size({"width": 360, "height": 800})

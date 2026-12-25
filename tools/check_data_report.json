@@ -66,6 +66,258 @@
    "tie_longest_ans": 18
   }
  },
+ "tabs": {
+  "momo": {
+   "questions": 80,
+   "rounds": {
+    "r1": 40,
+    "r2": 40
+   },
+   "areas": {
+    "컴퓨터 일반": 40,
+    "스프레드시트 일반": 40
+   },
+   "summary": {
+    "chapters": 8,
+    "sections": 17
+   },
+   "stats": {
+    "r1": {
+     "n": 40,
+     "ans": [
+      6,
+      20,
+      10,
+      4
+     ],
+     "longest_ans": 11,
+     "longest_pct": 27.5
+    },
+    "r2": {
+     "n": 40,
+     "ans": [
+      6,
+      20,
+      11,
+      3
+     ],
+     "longest_ans": 8,
+     "longest_pct": 20.0
+    },
+    "all": {
+     "n": 80,
+     "ans": [
+      12,
+      40,
+      21,
+      7
+     ],
+     "longest_ans": 19,
+     "longest_pct": 23.8
+    }
+   }
+  },
+  "bird": {
+   "questions": 80,
+   "rounds": {
+    "r1": 40,
+    "r2": 40
+   },
+   "areas": {
+    "컴퓨터 일반": 40,
+    "스프레드시트 일반": 40
+   },
+   "summary": {
+    "chapters": 4,
+    "sections": 11
+   },
+   "stats": {
+    "r1": {
+     "n": 40,
+     "ans": [
+      11,
+      10,
+      10,
+      9
+     ],
+     "longest_ans": 16,
+     "longest_pct": 40.0
+    },
+    "r2": {
+     "n": 40,
+     "ans": [
+      10,
+      10,
+      10,
+      10
+     ],
+     "longest_ans": 15,
+     "longest_pct": 37.5
+    },
+    "all": {
+     "n": 80,
+     "ans": [
+      21,
+      20,
+      20,
+      19
+     ],
+     "longest_ans": 31,
+     "longest_pct": 38.8
+    }
+   }
+  },
+  "hack": {
+   "questions": 80,
+   "rounds": {
+    "r1": 40,
+    "r2": 40
+   },
+   "areas": {
+    "컴퓨터 일반": 40,
+    "스프레드시트 일반": 40
+   },
+   "summary": {
+    "chapters": 3,
+    "sections": 5
+   },
+   "stats": {
+    "r1": {
+     "n": 40,
+     "ans": [
+      9,
+      17,
+      10,
+      4
+     ],
+     "longest_ans": 7,
+     "longest_pct": 17.5
+    },
+    "r2": {
+     "n": 40,
+     "ans": [
+      7,
+      20,
+      10,
+      3
+     ],
+     "longest_ans": 11,
+     "longest_pct": 27.5
+    },
+    "all": {
+     "n": 80,
+     "ans": [
+      16,
+      37,
+      20,
+      7
+     ],
+     "longest_ans": 18,
+     "longest_pct": 22.5
+    }
+   }
+  },
+  "muse": {
+   "questions": 80,
+   "rounds": {
+    "r1": 40,
+    "r2": 40
+   },
+   "areas": {
+    "컴퓨터 일반": 40,
+    "스프레드시트 일반": 40
+   },
+   "summary": {
+    "chapters": 8,
+    "sections": 21
+   },
+   "stats": {
+    "r1": {
+     "n": 40,
+     "ans": [
+      10,
+      10,
+      10,
+      10
+     ],
+     "longest_ans": 18,
+     "longest_pct": 45.0
+    },
+    "r2": {
+     "n": 40,
+     "ans": [
+      10,
+      10,
+      10,
+      10
+     ],
+     "longest_ans": 14,
+     "longest_pct": 35.0
+    },
+    "all": {
+     "n": 80,
+     "ans": [
+      20,
+      20,
+      20,
+      20
+     ],
+     "longest_ans": 32,
+     "longest_pct": 40.0
+    }
+   }
+  },
+  "cue": {
+   "questions": 80,
+   "rounds": {
+    "r1": 40,
+    "r2": 40
+   },
+   "areas": {
+    "컴퓨터 일반": 40,
+    "스프레드시트 일반": 40
+   },
+   "summary": {
+    "chapters": 7,
+    "sections": 12
+   },
+   "stats": {
+    "r1": {
+     "n": 40,
+     "ans": [
+      13,
+      18,
+      6,
+      3
+     ],
+     "longest_ans": 9,
+     "longest_pct": 22.5
+    },
+    "r2": {
+     "n": 40,
+     "ans": [
+      16,
+      18,
+      6,
+      0
+     ],
+     "longest_ans": 18,
+     "longest_pct": 45.0
+    },
+    "all": {
+     "n": 80,
+     "ans": [
+      29,
+      36,
+      12,
+      3
+     ],
+     "longest_ans": 27,
+     "longest_pct": 33.8
+    }
+   }
+  }
+ },
  "errors": [],
  "warnings": [
   "r3 가장 긴 보기가 (단독으로) 정답인 비율 52.6%"

@@ -15,7 +15,7 @@
     '컴퓨터 일반': '1과목 컴퓨터 일반', '스프레드시트 일반': '2과목 스프레드시트 일반'
   };
   var ORDER = ['컴퓨터 일반', '스프레드시트 일반'];
-  var VERSION_TAG = 'v1.0';   /* v1.0: 컴활 2급 필기 첫 배포 — 피클 탭 요약 11장 · 99문항(1·2회차 + 2027 개정) */
+  var VERSION_TAG = 'v1.1';   /* v1.1: 모모·버드·하크·뮤즈·Cue 탭 요약·모의기출 2회분(각 80문항)·PDF 반영 */
   var STATE_V = 2;   /* v2: 문제집·해설집 기본 세트를 '전체'에서 첫 세트로 변경 */
 
   /* AI 탭별 PDF 자료 — 저장소 pdfs/{id}/ 의 실제 파일. 서비스워커가 미리 받아 두지 않는다. */
@@ -24,6 +24,25 @@
       { href: 'pdfs/pickle/comhwal2_summary.pdf', file: '컴활2급_핵심요약집.pdf', title: '컴활 2급 핵심요약집', sub: '10쪽 · 11장 40섹션 (컴퓨터 일반 ①~④ · 스프레드시트 일반 ①~③ · 실기 함수·단축키 · 2027 개정)', pages: 10, size: '277 KB' },
       { href: 'pdfs/pickle/comhwal2_questions.pdf', file: '컴활2급_기출유형_문제지.pdf', title: '기출유형 문제지 (1·2회)', sub: '80문항 (회차당 40문항 · 4지선다) · 정답 미표시', pages: 11, size: '186 KB' },
       { href: 'pdfs/pickle/comhwal2_answers.pdf', file: '컴활2급_기출유형_정답및해설지.pdf', title: '기출유형 정답·해설지 (1·2회)', sub: '빠른 정답표 2회차 + 80문항 해설·오답 포인트', pages: 9, size: '255 KB' }
+    ],
+    momo: [
+      { href: 'pdfs/momo/momo_summary.pdf', file: '컴활2급_모모_핵심요약본.pdf', title: '모모 핵심 요약본', sub: '4쪽 · 8장 17섹션 (Windows 10·Excel 2021 · 컴퓨터 일반 ①~③ · 스프레드시트 ①~③ · 시험 직전 치트시트)', pages: 4, size: '254 KB' },
+      { href: 'pdfs/momo/momo_mock_2sets.pdf', file: '컴활2급_모모_모의기출_2회분.pdf', title: '모의기출 2회분 (1·2회)', sub: '80문항 (회차당 40문항 · 4지선다) + 정답표·핵심 해설', pages: 6, size: '267 KB' }
+    ],
+    bird: [
+      { href: 'pdfs/bird/bird_summary_and_mock_2sets.pdf', file: '컴활2급_버드_단기합격_요약과_모의고사_2회.pdf', title: '단기 합격 요약과 모의고사 2회', sub: '16쪽 · 요약(1~4쪽) + 모의고사 2회분 80문항 + 정답·해설', pages: 16, size: '156 KB' }
+    ],
+    hack: [
+      { href: 'pdfs/hack/hack_summary.pdf', file: '컴활2급_하크_핵심요약.pdf', title: '하크 핵심 요약', sub: '2쪽 · 1과목 25항목 + 2과목 18항목 핵심 표', pages: 2, size: '140 KB' },
+      { href: 'pdfs/hack/hack_mock_2sets.pdf', file: '컴활2급_하크_실전모의고사_2회.pdf', title: '실전 모의고사 2회', sub: '16쪽 · 모의고사 2회분 80문항 + 정답 및 해설', pages: 16, size: '219 KB' }
+    ],
+    muse: [
+      { href: 'pdfs/muse/muse_summary_and_mock_2sets.pdf', file: '컴활2급_뮤즈_요약본과_모의고사_2회차.pdf', title: '뮤즈 요약본과 모의고사 2회차', sub: '18쪽 · 요약 8쪽 + 모의고사 1·2회차 80문항 + 정답·해설', pages: 18, size: '895 KB' }
+    ],
+    cue: [
+      { href: 'pdfs/cue/cue_summary.pdf', file: '컴활2급_Cue_이틀합격_압축요약.pdf', title: 'Cue 이틀 합격 압축 요약', sub: '6쪽 · 컴퓨터 일반 ①~③ · 스프레드시트 ①~② · 오답 방지 체크 12', pages: 6, size: '479 KB' },
+      { href: 'pdfs/cue/cue_questions.pdf', file: '컴활2급_Cue_실전연습_2회분_문제지.pdf', title: 'Cue 실전 연습 2회분 문제지', sub: '8쪽 · 80문항 (회차당 40문항 · 4지선다) · 정답 미표시', pages: 8, size: '366 KB' },
+      { href: 'pdfs/cue/cue_answers.pdf', file: '컴활2급_Cue_정답및해설.pdf', title: 'Cue 정답·해설', sub: '5쪽 · 2회분 정답표 + 80문항 해설', pages: 5, size: '314 KB' }
     ]
   };
 

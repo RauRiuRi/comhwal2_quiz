@@ -3,7 +3,7 @@
 컴퓨터활용능력 2급 필기(2026-12-27 광주상공회의소 응시) 대비 PWA.
 `https://rauriuri.github.io/comhwal2_quiz/`
 
-`var_ins_quiz` v2.2의 7탭 틀(피클 · 모모 · 클릭 · 버드 · 하크 · Cue · 뮤즈)을 복제해 **피클 탭**에 컴활 2급 필기 자료를 탑재한 앱이다.
+`var_ins_quiz` v2.2의 7탭 틀(피클 · 모모 · 클릭 · 버드 · 하크 · Cue · 뮤즈)을 복제한 앱이다. **v1.1에서 피클에 이어 모모·버드·하크·뮤즈·Cue 5개 탭에 각각 요약본과 모의고사 2회분(80문항)·PDF 자료를 탑재**했고, 클릭 탭만 빈 상태다.
 
 ## 시험 기준 (헤더·결과 판정에 반영)
 
@@ -23,7 +23,24 @@
   - `pdfs/pickle/comhwal2_questions.pdf` → `컴활2급_기출유형_문제지.pdf` (11쪽 · 186 KB)
   - `pdfs/pickle/comhwal2_answers.pdf` → `컴활2급_기출유형_정답및해설지.pdf` (9쪽 · 255 KB)
   - 원본 3종을 바이트 그대로 복사했고(ASCII 파일명), 서비스워커는 PDF를 precache하지 않고 네트워크 우선으로 받는다.
-- **나머지 6탭(모모·클릭·버드·하크·Cue·뮤즈)**: 자료가 없으면 빈 상태 안내 화면이 나온다. `data/{id}.js`에 자료를 채우면 앱을 고치지 않고 바로 렌더링된다(`data/README.md`).
+- **클릭 탭만 빈 상태**: 자료가 없으면 빈 상태 안내 화면이 나온다. `data/{id}.js`에 자료를 채우면 앱을 고치지 않고 바로 렌더링된다(`data/README.md`).
+
+## v1.1에서 추가된 5개 탭 (모모 · 버드 · 하크 · 뮤즈 · Cue)
+
+각 탭 모두 **모의고사 2회분 80문항**(회차당 40 = 컴퓨터 일반 20 + 스프레드시트 일반 20, 4지선다)과 요약본을 갖는다. 문항 id 접두사는 `mm-`(모모) · `bd-`(버드) · `hk-`(하크) · `ms-`(뮤즈) · `cu-`(Cue).
+
+| 탭 | 요약본 | 문항 | PDF 자료 (`pdfs/{id}/`) |
+|---|---|---|---|
+| 모모 `momo` | 8장 17섹션 (시험 한눈에 · 컴퓨터 일반 ①~③ · 스프레드시트 일반 ①~③ · 시험 직전 1분 치트시트) | 80 (r1 40 · r2 40) | `momo_summary.pdf` (4쪽) · `momo_mock_2sets.pdf` (6쪽, 정답표·핵심 해설 포함) |
+| 버드 `bird` | 4장 11섹션 (시험 개요·학습 플랜 · 보안과 운영체제 · 엑셀 함수와 참조 · 채점·실기 참고·출처) | 80 | `bird_summary_and_mock_2sets.pdf` (16쪽, 요약 1~4쪽 + 모의고사 2회분 + 정답·해설) |
+| 하크 `hack` | 3장 5섹션 (시험 한눈에 · 1과목 컴퓨터 일반 25항목 · 2과목 스프레드시트 일반 18항목 표) | 80 | `hack_summary.pdf` (2쪽) · `hack_mock_2sets.pdf` (16쪽, 정답·해설 포함) |
+| 뮤즈 `muse` | 8장 21섹션 (시험 개요·이틀 계획 · 컴퓨터 일반 ①~③ · 스프레드시트 일반 ①~③ · 시험 직전 함정 목록) | 80 | `muse_summary_and_mock_2sets.pdf` (18쪽, 요약 1~8쪽 + 모의고사 1·2회차 + 정답·해설) |
+| Cue `cue` | 7장 12섹션 (이틀 합격 압축 요약 — 시험 구조·플랜 · 컴퓨터 일반 ①~③ · 스프레드시트 일반 ①~② · 확인한 자료) | 80 | `cue_summary.pdf` (6쪽) · `cue_questions.pdf` (8쪽) · `cue_answers.pdf` (5쪽) |
+
+- 원본 PDF를 바이트 그대로 복사해 ASCII 파일명으로 넣었다(`pdfs/{id}/`). 서비스워커 `CACHE`는 **`comhwal2-quiz-v2`**이며, 새 `data/*.js`까지 precache에 넣고 PDF는 네트워크 우선으로 받는다.
+- `data/assistants.js`의 `momo`·`bird`·`hack`·`muse`·`cue`는 `"status": "ready"` + `counts`(chapters·sections·questions·explain) + `pdfs`(다운로드 링크 목록)를 갖고, PDF 카드의 실제 표(PDFS)는 `app.js`에 있다(둘의 일치는 `tools/check_data.py`가 검증).
+- `tools/pdf_crosscheck_tabs.py`가 pypdf(다른 추출 엔진)로 각 PDF를 다시 읽어 **발문 80/80 · 보기 320/320 · 해설 80/80이 PDF 원문에 있는지, 정답이 PDF 정답표(·해설 표시)와 80/80 같은지**를 대조한다 → 불일치 0건.
+- 원문 PDF의 추출 손상 3곳만 복원했다: 하크 요약 `μs`(PDF에선 `\x00s`), 하크 모의 2회 5번 해설 `(4)는 HDD 설명입니다.`(PDF에선 `\x00는`), Cue 2회 6번 보기 ④ `-16,384~16,383`(PDF에선 물결표 소실). 그 밖의 원문 특이사항(보기 번호 편중 등)은 보고서 참고.
 
 ## 데이터 출처와 전수 대조
 
@@ -50,7 +67,7 @@
 - `pickMock`: 두 과목이면 20/20 균형 출제.
 - AI 프롬프트(AI 새 40문항·AI 변형): 컴활 2급 필기 출제위원, 전부 4지선다, 컴퓨터 일반/스프레드시트 일반 비중, Windows 11·MS Office 2021·AI 기초/윤리 기준, 해설에 `<br><b>함정 — …</b>` 허용.
 - `localStorage` 키: `comhwal2_quiz_v1` (진도·오답·UI 상태). Gemini 키는 기존 도메인 공용 `nh_risk_quiz_gemini_key_v1` 유지. 구버전 탭 이관 코드(부이→모모 등)와 원본 앱의 종목·시험 기본값과 문구는 모두 교체했다.
-- 버전 태그 `v1.0`.
+- 버전 태그 `v1.1` (v1.0 → v1.1: 5개 탭 추가, `CACHE` `comhwal2-quiz-v2`).
 
 ## 파일
 
@@ -61,15 +78,20 @@ app.js                  라우팅·요약 렌더·퀴즈·채점(과락)·해설
 data/assistants.js      7탭 정의 + 시험 정보
 data/pickle.js          99문항 (생성물 — tools/build_pickle.py)
 data/pickle_summary.js  요약 11장 40섹션 (생성물 — tools/build_pickle.py)
-data/{momo,click,bird,hack,cue,muse}.js  빈 템플릿
+data/{momo,bird,hack,muse,cue}.js · data/{id}_summary.js  각 탭 80문항·요약 (생성물 — tools/build_tabs.py)
+data/click.js           빈 템플릿
 data/README.md          자료 넣는 형식
 pdfs/pickle/*.pdf       PDF 3종 (ASCII 파일명, 원본 그대로)
+pdfs/{momo,bird,hack,muse,cue}/*.pdf  v1.1 추가 PDF 9종 (원본 그대로)
 sw.js, manifest.json, icon-192.png, icon-512.png
 tools/comhwal2_q.json         문항 원본 99개 (cert_pwa 1·2·2027 → 영역 정리)
 tools/comhwal2_summary.json   요약 원본 (블록 형식)
 tools/build_pickle.py         원본 JSON → data/pickle.js · data/pickle_summary.js
-tools/check_data.py           데이터 전수 점검 (정답 분포·길이 편향·요약 구조·금지 키워드)
-tools/pdf_crosscheck.py       PDF 3종 ↔ 데이터 전수 대조 (정답표·정답·발문·해설)
+tools/build_tabs.py           tools/{id}_q.json · {id}_summary.json → data/{id}.js · data/{id}_summary.js (5탭)
+tools/{momo,bird,hack,muse,cue}_q.json · *_summary.json   v1.1 5탭 원본 JSON
+tools/check_data.py           데이터 전수 점검 (피클 + 5탭 · 정답 분포·길이 편향·요약 구조·금지 키워드·PDFS 일치)
+tools/pdf_crosscheck.py       피클 PDF 3종 ↔ 데이터 전수 대조 (정답표·정답·발문·해설)
+tools/pdf_crosscheck_tabs.py  5탭 PDF 9종 ↔ 데이터 전수 대조 (발문·보기·해설·정답표)
 tools/test_ui.py              Playwright 통합 검증 (390·360·다크, 스크린샷 저장)
 tools/check_data_report.json · pdf_crosscheck_report.json   점검 결과
 ```
@@ -78,8 +100,10 @@ tools/check_data_report.json · pdf_crosscheck_report.json   점검 결과
 
 ```bash
 python3 tools/build_pickle.py      # 데이터 재생성
+python3 tools/build_tabs.py        # v1.1 5탭 데이터 재생성
 python3 tools/check_data.py        # 데이터 전수 점검
-python3 tools/pdf_crosscheck.py    # PDF ↔ 데이터 대조 (pymupdf 필요)
+python3 tools/pdf_crosscheck.py    # 피클 PDF ↔ 데이터 대조 (pymupdf 필요)
+python3 tools/pdf_crosscheck_tabs.py  # 5탭 PDF ↔ 데이터 대조 (pypdf 필요)
 python3 tools/test_ui.py           # 로컬 서버 + Playwright 통합 검증 → ../comhwal2_quiz_screens/
 ```
 
