@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""컴활 2급 필기 피클 탭 통합 검증 — 로컬 HTTP 서버 + Playwright(390×844 · 360 · 다크).
+"""컴활 2급 필기 8탭(피클·모모·클릭·버드·하크·Cue·뮤즈·문어) 통합 검증 — 로컬 HTTP 서버 + Playwright(390×844 · 360 · 다크).
 
-검증: 7탭 · 피클 요약 11장 · 문제집(1·2·3·4회차/26상시1·2·3/2027 개정/전체) · 2026 상시 그림 문항 · 즉시 채점(정답·오답·AI 변형 버튼·오답 재출제)
+검증: 8탭 · 피클 요약 11장 · 문제집(1·2·3·4회차/26상시1·2·3/2027 개정/전체) · 2026 상시 그림 문항 · 즉시 채점(정답·오답·AI 변형 버튼·오답 재출제)
       · 실전 모의고사 40분 타이머·과목별 성적·과락 · 해설집 · PDF 다운로드(HTTP 200·실제 다운로드)
-      · 빈 탭 6개 · 360px 가로 넘침 없음 · 다크모드 · 콘솔 오류 0 · 404 0
+      · 빈 탭(클릭) · 새 5개 탭(모모·버드·하크·뮤즈·Cue) · 문어 탭(문어CBT 2026 1~13회 520문항·워크시트 표·SVG 도해)
+      · 360px 가로 넘침 없음 · 다크모드 · 콘솔 오류 0 · 404 0
 스크린샷: downloads/study/comhwal2_quiz_screens/
 사용: python3 tools/test_ui.py
 """
@@ -25,9 +26,9 @@ FAIL = []
 KEY = "AIzaSyTESTKEY_for_local_test_1234567890"
 CALLS = {"n": 0}
 LS = "comhwal2_quiz_v1"
-TAB_IDS = ["pickle", "momo", "click", "bird", "hack", "cue", "muse"]
-TAB_NAMES = ["피클", "모모", "클릭", "버드", "하크", "Cue", "뮤즈"]
-TAB_AV = ["피", "모", "클", "버", "하", "C", "뮤"]
+TAB_IDS = ["pickle", "momo", "click", "bird", "hack", "cue", "muse", "octopus"]
+TAB_NAMES = ["피클", "모모", "클릭", "버드", "하크", "Cue", "뮤즈", "문어"]
+TAB_AV = ["피", "모", "클", "버", "하", "C", "뮤", "문"]
 
 
 def check(name, cond, extra=""):
@@ -160,21 +161,25 @@ def main():
             page.reload(wait_until="networkidle")
             page.wait_for_selector(".tabs .tab")
 
-            print("[0] 초기 로드 · 7탭 · 시험 정보")
+            print("[0] 초기 로드 · 8탭 · 시험 정보")
             tabs = page.evaluate("""() => Array.from(document.querySelectorAll('#tabs .tab')).map(b => {
                 const av = b.querySelector('.av');
                 const avt = av ? av.textContent.trim() : '';
                 const all = b.innerText.replace(/\\s+/g, ' ').trim();
                 return { aid: b.getAttribute('data-aid'), name: all.replace(avt, '').trim(), av: avt };
             })""")
-            check("탭 id 순서 피클·모모·클릭·버드·하크·Cue·뮤즈", [t["aid"] for t in tabs] == TAB_IDS, tabs)
+            check("탭 id 순서 피클·모모·클릭·버드·하크·Cue·뮤즈·문어", [t["aid"] for t in tabs] == TAB_IDS, tabs)
             check("탭 이름", [t["name"] for t in tabs] == TAB_NAMES, [t["name"] for t in tabs])
             check("초성 배지", [t["av"] for t in tabs] == TAB_AV, [t["av"] for t in tabs])
-            check("버전 태그 v1.3", "v1.3" in page.locator(".foot").last.inner_text(), page.locator(".foot").last.inner_text()[-30:])
+            tc = page.evaluate("""() => Array.from(document.querySelectorAll('#tabs .tab')).map(b => getComputedStyle(b).getPropertyValue('--a1').trim())""")
+            check("문어 탭 인디고 포인트(#4338CA) · 기존 탭과 구분", tc[-1].upper() == "#4338CA" and len(set(tc)) == 8, tc)
+            check("버전 태그 v1.4", "v1.4" in page.locator(".foot").last.inner_text(), page.locator(".foot").last.inner_text()[-30:])
             counts = page.evaluate("""() => { const D = window.VAR_INS_DATA;
                 return [D.pickle.questions.length, D.momo.questions.length, D.click.questions.length,
-                        D.bird.questions.length, D.hack.questions.length, D.cue.questions.length, D.muse.questions.length]; }""")
-            check("문항 수 피클 299 · 모모 80 · 클릭 0 · 버드 80 · 하크 80 · Cue 80 · 뮤즈 80", counts == [299, 80, 0, 80, 80, 80, 80], counts)
+                        D.bird.questions.length, D.hack.questions.length, D.cue.questions.length, D.muse.questions.length,
+                        D.octopus.questions.length]; }""")
+            check("문항 수 피클 299 · 모모 80 · 클릭 0 · 버드 80 · 하크 80 · Cue 80 · 뮤즈 80 · 문어 520 (합 1,219)",
+                  counts == [299, 80, 0, 80, 80, 80, 80, 520], counts)
             ex = page.evaluate("() => window.VAR_INS_EXAM")
             check("시험 정보 — 컴활 2급 필기 · 2026-12-27 · 40문항/40분 · 60/과목40",
                   ex["name"] == "컴퓨터활용능력 2급 필기" and ex["date"] == "2026-12-27" and ex["items"] == 40
@@ -187,7 +192,7 @@ def main():
             check("헤더 D-day 배지 '12.27 시험'", "12.27 시험" in page.locator(".dday").inner_text(), page.locator(".dday").inner_text())
             check("초기 콘솔·페이지 오류 0건", not errors, errors[:3])
 
-            print("\n[1] 서비스워커 — comhwal2-quiz-v4 · PDF 미포함")
+            print("\n[1] 서비스워커 — comhwal2-quiz-v5 · PDF 미포함")
             sw = page.evaluate("""async () => {
                 if (!('serviceWorker' in navigator)) return null;
                 try { await navigator.serviceWorker.ready; } catch (e) {}
@@ -196,7 +201,8 @@ def main():
                 for (const n of names) { const c = await caches.open(n); urls = urls.concat((await c.keys()).map(r => r.url)); }
                 return { names, urls };
             }""")
-            check("캐시 comhwal2-quiz-v4", sw is not None and any("comhwal2-quiz-v4" in n for n in sw["names"]), sw and sw["names"])
+            check("캐시 comhwal2-quiz-v5", sw is not None and any("comhwal2-quiz-v5" in n for n in sw["names"]), sw and sw["names"])
+            check("구 캐시 v4 정리됨", sw is not None and not any("comhwal2-quiz-v4" in n for n in sw["names"]), sw and sw["names"])
             check("data/pickle.js · pickle_summary.js precache", sw is not None and any(u.endswith("/data/pickle.js") for u in sw["urls"])
                   and any(u.endswith("/data/pickle_summary.js") for u in sw["urls"]))
             new_pre = ["momo.js", "momo_summary.js", "bird.js", "bird_summary.js", "hack.js", "hack_summary.js",
@@ -207,6 +213,9 @@ def main():
             fig_pre = ["ch-202.jpg","ch-211.jpg","ch-214.jpg","ch-216.jpg","ch-241.jpg","ch-242.jpg","ch-245.jpg","ch-250.jpg","ch-252.jpg","ch-254.jpg","ch-281.jpg","ch-285.jpg","ch-286.jpg","ch-289.jpg","ch-291.jpg","ch-293.jpg","ch-294.jpg","ch-296.jpg","ch-298.jpg"]
             missing_fig = [f for f in fig_pre if not (sw is not None and any(u.endswith("/figs/pickle/" + f) for u in sw["urls"]))]
             check("2026 그림 19개 precache", sw is not None and not missing_fig, missing_fig)
+            octo_pre = ["data/octopus.js", "data/octopus_summary.js", "figs/octopus/oc-31.svg"]
+            missing_octo = [f for f in octo_pre if not (sw is not None and any(u.endswith("/" + f) for u in sw["urls"]))]
+            check("문어 탭 데이터 2개 · SVG 도해 1개 precache", sw is not None and not missing_octo, missing_octo)
 
             print("\n[2] 피클 요약본 — 11장 40섹션")
             check("기본 하위 탭 = 요약본", page.locator(".hero h2").inner_text() == "피클 요약본", page.locator(".hero h2").inner_text())
@@ -869,10 +878,253 @@ def main():
             check("클릭 문제집 — 빈 상태 안내", "클릭 문제집이 아직 없어요" in page.locator(".empty").inner_text())
             select_sub(page, "explain")
             check("클릭 해설집 — 빈 상태 안내", "클릭 해설집이 아직 없어요" in page.locator(".empty").inner_text())
+
+            print("\n[11-2] 문어 탭 — 문어CBT 2026년 1~13회 520문항 · 워크시트 표 · SVG 도해 · 모의고사")
+            octo = page.evaluate("""() => { const d = window.VAR_INS_DATA.octopus; return {
+                id: d.id, n: d.questions.length, rounds: d.rounds.map(r => r.name),
+                ids0: d.questions[0].id, idsLast: d.questions[d.questions.length - 1].id,
+                rcounts: d.rounds.map(r => d.questions.filter(q => q.round === r.id).length),
+                tq: d.questions.filter(q => q.tables && q.tables.length).length,
+                tt: d.questions.reduce((a, q) => a + ((q.tables || []).length), 0),
+                figs: d.questions.filter(q => q.fig).map(q => q.id + ':' + q.fig),
+                areas: [d.questions.filter(q => q.area === '컴퓨터 일반').length, d.questions.filter(q => q.area === '스프레드시트 일반').length],
+                links: (window.VAR_INS_SUMMARY.octopus[0].sections || []).reduce((a, s) => a + s.blocks.reduce((b, x) => b + ((x.k === 'links') ? x.x.length : 0), 0), 0) }; }""")
+            check("문어 데이터 520문항 · 회차별 40 × 13 · id oc-1~oc-520",
+                  octo["id"] == "octopus" and octo["n"] == 520 and octo["rcounts"] == [40] * 13
+                  and octo["ids0"] == "oc-1" and octo["idsLast"] == "oc-520", octo)
+            check("문어 회차 이름 1회~13회", octo["rounds"] == ["%d회" % i for i in range(1, 14)], octo["rounds"])
+            check("문어 과목 분포 컴퓨터 일반 260 · 스프레드시트 일반 260", octo["areas"] == [260, 260], octo["areas"])
+            check("문어 워크시트 표 71문항 73개 · SVG 도해 1개(oc-31) · 출처 링크 14개",
+                  octo["tq"] == 71 and octo["tt"] == 73 and octo["figs"] == ["oc-31:figs/octopus/oc-31.svg"]
+                  and octo["links"] == 14, octo)
+
+            select_tab(page, "octopus")
+            select_sub(page, "summary")
+            page.wait_for_timeout(200)
+            check("문어 탭 활성 · 헤더 520문항 · 12월 27일 시험",
+                  "on" in (page.locator("#tabs .tab[data-aid=octopus]").get_attribute("class") or "")
+                  and page.locator(".hdr-t p").inner_text() == "520문항 · 12월 27일 시험 · 평균 60점 합격",
+                  page.locator(".hdr-t p").inner_text())
+            check("문어 요약본 — 히어로 '문어 요약본' · 1개 장 · 3개 핵심 카드",
+                  page.locator(".hero h2").inner_text() == "문어 요약본"
+                  and "1개 장 · 3개 핵심 카드" in page.locator(".hero p").inner_text(), page.locator(".hero p").inner_text())
+            check("문어 요약본 — 기본 펼침 · 출제 영역 안내 표 1개 · 섹션 3개",
+                  page.locator(".chap.open").count() == 1 and page.locator(".chap.open .sect").count() == 3
+                  and page.locator(".chap.open .tbl table").count() == 1,
+                  (page.locator(".chap.open").count(), page.locator(".chap.open .sect").count(), page.locator(".chap.open .tbl table").count()))
+            stxt = page.locator(".chap.open").inner_text()
+            check("문어 요약본 — 출제 영역 표(컴퓨터 일반 · 스프레드시트 일반 · 20문항 · 50점) · 사용법 안내",
+                  all(k in stxt for k in ("출제 영역 안내", "1과목 컴퓨터 일반", "2과목 스프레드시트 일반", "20문항", "50점", "문어 탭 사용법")))
+            slinks = page.evaluate("""() => Array.from(document.querySelectorAll('.srclink')).map(a => ({
+                href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel'), text: a.innerText.replace(/\\s+/g, ' ').trim() }))""")
+            check("문어 요약본 — 문어CBT 원문 링크 카드 14개 (13회 + 전체 목록) · 새 창",
+                  len(slinks) == 14 and slinks[0]["href"] == "https://www.sqldpass.com/blog/past-exam/computer-literacy-2-2026-1"
+                  and slinks[12]["href"] == "https://www.sqldpass.com/blog/past-exam/computer-literacy-2-2026-13"
+                  and slinks[13]["href"] == "https://www.sqldpass.com/past-exams?cert=COMPUTER_LITERACY_2"
+                  and all(x["target"] == "_blank" and "noopener" in (x["rel"] or "") for x in slinks)
+                  and "1회" in slinks[0]["text"] and "전체 목록" in slinks[13]["text"], slinks[:2] + slinks[-1:])
+            check("문어 요약본 — PDF 자료 다운로드 영역 없음(요약 PDF 없음)", page.locator("#pdfDownloads").count() == 0)
+            check("문어 요약본 390×844 가로 넘침 없음", no_overflow(page))
+            shot(page, "v14_octopus_summary.png")
+
+            # 문제집 — 1~13회 칩
+            select_sub(page, "questions")
+            page.wait_for_timeout(200)
+            check("문어 문제집 — 제목 '문어 문제집'", "문어 문제집" in page.locator(".setup h3").inner_text(), page.locator(".setup h3").inner_text())
+            rc = chips(page, "round")
+            check("문어 회차 칩 14개 — 1회~13회 40문항 · 전체 520문항",
+                  len(rc) == 14 and rc[0] == "1회 40문항" and rc[1] == "2회 40문항" and rc[6] == "7회 40문항"
+                  and rc[11] == "12회 40문항" and rc[12] == "13회 40문항" and rc[13] == "전체 520문항", rc)
+            check("문어 기본 선택 1회 · 40문항 풀기", "on" in (page.locator("[data-act=round][data-val=r1]").get_attribute("class") or "")
+                  and "40문항 풀기" in page.locator("[data-act=start]").inner_text())
+            oac = chips(page, "area")
+            check("문어 파트 칩 — 전체 40 · 컴퓨터 일반 20 · 스프레드시트 일반 20",
+                  len(oac) == 3 and "40문항" in oac[0] and oac[1] == "컴퓨터 일반 20문항" and oac[2] == "스프레드시트 일반 20문항", oac)
+            check("문어 문제집 390×844 가로 넘침 없음", no_overflow(page))
+            shot(page, "v14_octopus_rounds.png")
+            page.locator("[data-act=round][data-val=r13]").click()
+            page.wait_for_timeout(150)
+            check("13회 칩 → 40문항 풀기 · '13회 · 2026년 기출 복원 · 40문항'",
+                  "40문항 풀기" in page.locator("[data-act=start]").inner_text()
+                  and "13회 · 2026년 기출 복원" in page.locator(".setup .lb").first.inner_text(),
+                  page.locator(".setup .lb").first.inner_text())
+            page.locator("[data-act=round][data-val=r1]").click()
+            page.wait_for_timeout(120)
+            page.locator("[data-act=mode][data-mode=instant]").click()
+            page.wait_for_timeout(100)
+            page.locator("[data-act=start]").click()
+            page.wait_for_selector(".qcard")
+            so = sess(page, "octopus")
+            check("문어 즉시 채점 첫 문항 oc-1 · 1 / 40 · '1회 · 전 파트 · 즉시 채점'",
+                  so is not None and so["q"]["id"] == "oc-1" and so["n"] == 40
+                  and "1 / 40" in page.locator(".qt span").inner_text()
+                  and so["title"] == "1회 · 전 파트 · 즉시 채점", None if so is None else (so["q"]["id"], so["title"]))
+            check("문어 1회 문항 집합 oc-1~oc-40", so["ids"] == ["oc-%d" % i for i in range(1, 41)])
+            # 표 문항 oc-23 까지 정답으로 이동(오답 시 재출제가 끼어들지 않게 정답만 고른다)
+            for _k in range(22):
+                ao = page.evaluate("""() => { const s = JSON.parse(localStorage.getItem('comhwal2_quiz_v1'));
+                    const st = s.per.octopus.session; return st.questions[st.i].ans; }""")
+                page.locator(".opt").nth(ao).click()
+                page.wait_for_timeout(15)
+                page.locator("[data-act=next]").click()
+                page.wait_for_timeout(15)
+            so23 = sess(page, "octopus")
+            check("문어 23번 문항 oc-23 (워크시트 표 2개)", so23["q"]["id"] == "oc-23" and len(so23["q"]["tables"]) == 2,
+                  (so23["q"]["id"], len(so23["q"].get("tables") or [])))
+            tbl = page.evaluate("""() => Array.from(document.querySelectorAll('.qcard .qtbl table')).map(t => ({
+                head: Array.from(t.querySelectorAll('thead th')).map(x => x.textContent),
+                rows: Array.from(t.querySelectorAll('tbody tr')).map(r => Array.from(r.querySelectorAll('td')).map(c => c.textContent)) }))""")
+            check("oc-23 워크시트 표 2개 렌더 — 조건 범위(영업 >=500 · <200) · 데이터(영업 600 … 520)",
+                  len(tbl) == 2 and tbl[0]["head"] == ["부서", "판매액"]
+                  and tbl[0]["rows"] == [["영업", ">=500"], ["", "<200"]]
+                  and tbl[1]["head"] == ["부서", "판매액"] and len(tbl[1]["rows"]) == 6
+                  and tbl[1]["rows"][0] == ["영업", "600"] and tbl[1]["rows"][5] == ["영업", "520"], tbl)
+            stem_txt = page.locator(".qstem").inner_text()
+            check("표 문항 발문 — 자리표시자 미노출 · 라벨 순서(조건 범위 → 데이터)",
+                  "{{표" not in stem_txt and "{{표" not in page.locator(".qcard").inner_text()
+                  and stem_txt.index("조건 범위") < stem_txt.index(">=500") < stem_txt.rindex("데이터")
+                  and "<200" in stem_txt, stem_txt[:120])
+            check("문어 표 문항 풀이 화면 390×844 가로 넘침 없음", no_overflow(page))
+            shot(page, "v14_octopus_table_quiz.png")
+            page.locator(".opt").nth(so23["q"]["ans"]).click()
+            page.wait_for_timeout(250)
+            check("문어 23번 정답 피드백 + 해설 표시",
+                  "정답이에요" in page.locator(".fback .fh").inner_text() and len(page.locator(".fback .fb").inner_text()) > 20,
+                  page.locator(".fback .fh").inner_text())
+            # 24·25 정답 후 26번(표 문항)은 일부러 오답 → 오답노트 확인
+            page.locator("[data-act=next]").click()
+            page.wait_for_timeout(20)
+            for _k in range(2):
+                ao = page.evaluate("""() => { const s = JSON.parse(localStorage.getItem('comhwal2_quiz_v1'));
+                    const st = s.per.octopus.session; return st.questions[st.i].ans; }""")
+                page.locator(".opt").nth(ao).click()
+                page.wait_for_timeout(15)
+                page.locator("[data-act=next]").click()
+                page.wait_for_timeout(15)
+            so26 = sess(page, "octopus")
+            check("문어 26번 문항 oc-26 (워크시트 표 1개)", so26["q"]["id"] == "oc-26" and len(so26["q"]["tables"]) == 1,
+                  (so26["q"]["id"], len(so26["q"].get("tables") or [])))
+            page.locator(".opt").nth((so26["q"]["ans"] + 1) % 4).click()
+            page.wait_for_timeout(250)
+            check("문어 26번 오답 피드백 '정답은 N번'", "정답은" in page.locator(".fback .fh").inner_text(), page.locator(".fback .fh").inner_text())
+            page.locator("[data-act=quiz-close]").click()
+            page.wait_for_timeout(250)
+            page.locator("[data-act=wrong]").click()
+            page.wait_for_selector(".qtop")
+            page.wait_for_timeout(250)
+            wcard = page.locator('.card[data-wid="oc-26"]')
+            check("문어 오답노트 — oc-26 카드에 워크시트 표 렌더",
+                  wcard.count() == 1 and wcard.locator(".qtbl table").count() == 1
+                  and "한지민" in wcard.locator(".qtbl").inner_text() and "{{표" not in wcard.inner_text(),
+                  (wcard.count(), wcard.locator(".qtbl").count()))
+            wcard.locator("[data-act=wrong-open]").click()
+            page.wait_for_timeout(300)
+            exo = page.locator('.ex[data-qid="oc-26"]')
+            check("오답노트 '해설 보기' → 해설집 oc-26 펼침 · 표 유지 · 정답 줄",
+                  exo.count() == 1 and "open" in (exo.get_attribute("class") or "")
+                  and exo.locator(".ebdy .qtbl table").count() == 1
+                  and "정답 " in exo.locator(".ansline").inner_text(),
+                  (exo.count(), exo.get_attribute("class"), exo.locator(".ebdy .qtbl table").count()))
+
+            # 해설집 — 13회 칩 · 표 문항 펼침 · SVG 도해
+            select_sub(page, "explain")
+            page.wait_for_timeout(250)
+            er = chips(page, "ex-round")
+            check("문어 해설집 세트 칩 14개 — 1회~13회 40문항 · 전체 520문항",
+                  len(er) == 14 and er[0] == "1회 40문항" and er[12] == "13회 40문항" and er[13] == "전체 520문항", er)
+            page.locator("[data-act=ex-round][data-val=r1]").click()
+            page.wait_for_timeout(250)
+            check("문어 1회 해설 40문항", page.locator(".ex").count() == 40, page.locator(".ex").count())
+            ex23 = page.locator('.ex[data-qid="oc-23"]')
+            check("해설집 oc-23 머리말 — 표 자리표시자 미노출", "{{표" not in ex23.locator(".exh").inner_text(), ex23.locator(".exh").inner_text()[:80])
+            ex23.locator(".exh").click()
+            page.wait_for_timeout(250)
+            check("해설집 oc-23 펼침 — 발문·표 2개·보기·정답·해설",
+                  ex23.locator(".ebdy .qtbl table").count() == 2 and ex23.locator(".ebdy .opt").count() == 4
+                  and "정답 " in ex23.locator(".ansline").inner_text() and len(ex23.locator(".expbox").inner_text()) > 20,
+                  (ex23.locator(".ebdy .qtbl table").count(), ex23.locator(".ansline").inner_text()))
+            check("해설집 oc-23 표 내용 — 부서/판매액 · 영업 600",
+                  "부서" in ex23.locator(".qtbl").first.inner_text() and "600" in ex23.locator(".qtbl").nth(1).inner_text())
+            ex31 = page.locator('.ex[data-qid="oc-31"]')
+            check("해설집 oc-31 — SVG 도해 figs/octopus/oc-31.svg 연결",
+                  ex31.locator(".qfig img").count() == 1 and ex31.locator(".qfig img").get_attribute("src") == "figs/octopus/oc-31.svg")
+            ex31.locator(".exh").click()
+            page.wait_for_timeout(300)
+            ex31.scroll_into_view_if_needed()
+            page.wait_for_function("() => { const i = document.querySelector('.ex[data-qid=\"oc-31\"] .qfig img'); return !!(i && i.complete && i.naturalWidth > 0); }", timeout=6000)
+            svginfo = page.evaluate("() => { const i = document.querySelector('.ex[data-qid=\"oc-31\"] .qfig img'); return { w: i.naturalWidth, h: i.naturalHeight }; }")
+            check("oc-31 SVG 도해 로드 — 396×198", svginfo["w"] == 396 and svginfo["h"] == 198, svginfo)
+            rsvg = page.request.get(base.replace("/index.html", "/figs/octopus/oc-31.svg"))
+            check("figs/octopus/oc-31.svg HTTP 200 · image/svg+xml", rsvg.status == 200 and "svg" in (rsvg.headers.get("content-type") or ""), (rsvg.status, rsvg.headers.get("content-type")))
+            page.locator("[data-act=ex-round][data-val=all]").click()
+            page.wait_for_timeout(500)
+            check("문어 해설집 전체 520문항", page.locator(".ex").count() == 520, page.locator(".ex").count())
+
+            # 360px — 넓은 표(7열 oc-106)도 문서 넘침 없이 표 안에서만 가로 스크롤
+            page.set_viewport_size({"width": 360, "height": 800})
+            page.wait_for_timeout(200)
+            page.locator("[data-act=ex-round][data-val=r3]").click()
+            page.wait_for_timeout(300)
+            ex106 = page.locator('.ex[data-qid="oc-106"]')
+            ex106.locator(".exh").click()
+            page.wait_for_timeout(300)
+            wt = page.evaluate("""() => { const w = document.querySelector('.ex[data-qid="oc-106"] .qtbl'); if (!w) return null;
+                return { client: w.clientWidth, scroll: w.scrollWidth, cols: w.querySelectorAll('thead th').length,
+                         doc: document.documentElement.scrollWidth, win: window.innerWidth }; }""")
+            check("360px 문어 7열 표(oc-106) — 문서 넘침 없음 · 표 래퍼 안에서 가로 스크롤",
+                  wt is not None and wt["cols"] == 7 and wt["doc"] <= wt["win"] + 1 and wt["scroll"] > wt["client"], wt)
+            check("360px 문어 해설집 넘침 없음", no_overflow(page))
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(200)
+
+            # 실전 모의고사 — 만점 합격(1회) · 과락 + 결과 틀린 문항 표(2회)
+            select_sub(page, "questions")
+            page.locator("[data-act=round][data-val=r1]").click()
+            page.wait_for_timeout(120)
+            page.locator("[data-act=mode][data-mode=mock]").click()
+            page.wait_for_timeout(120)
+            page.locator("[data-act=start]").click()
+            page.wait_for_selector("#timer")
+            sm1 = sess(page, "octopus")
+            ac1 = {"컴퓨터 일반": sm1["areas"].count("컴퓨터 일반"), "스프레드시트 일반": sm1["areas"].count("스프레드시트 일반")}
+            check("문어 1회 모의고사 — 40문항 · 과목 20/20 균형 · 타이머 40:00",
+                  sm1["n"] == 40 and ac1 == {"컴퓨터 일반": 20, "스프레드시트 일반": 20}
+                  and (page.locator("#timer").inner_text().strip().startswith("40:") or page.locator("#timer").inner_text().strip().startswith("39:")),
+                  (sm1["n"], ac1, page.locator("#timer").inner_text()))
+            answer_all(page, lambda i: True, aid="octopus")
+            check("문어 1회 모의고사 만점 — 100점 · 합격 · 과목별 100점 통과",
+                  page.locator(".score-ring .sv b").inner_text() == "100"
+                  and "합격 기준을 넘었어요!" in page.locator(".result h2").inner_text()
+                  and page.locator(".parts .prow").count() == 2
+                  and all("100점" in page.locator(".parts .prow").nth(k).inner_text() and "통과" in page.locator(".parts .prow").nth(k).inner_text() for k in (0, 1)),
+                  page.locator(".score-ring .sv b").inner_text())
+            page.locator("[data-act=go-main]").last.click()
+            page.wait_for_timeout(250)
+            select_sub(page, "questions")
+            page.locator("[data-act=round][data-val=r2]").click()
+            page.wait_for_timeout(120)
+            page.locator("[data-act=mode][data-mode=mock]").click()
+            page.wait_for_timeout(120)
+            page.locator("[data-act=start]").click()
+            page.wait_for_selector("#timer")
+            # 1과목 20문항 정답 + 2과목 2문항 정답(22점) → 55점, 2과목 10점 과락
+            answer_all(page, lambda i: i < 22, aid="octopus")
+            rtxt = page.locator(".result").inner_text()
+            check("문어 2회 모의고사 부분 채점 — 55점 · 과락 2과목 스프레드시트 일반",
+                  page.locator(".score-ring .sv b").inner_text() == "55" and "과락 과목이 있어요" in page.locator(".result h2").inner_text()
+                  and "과락: 2과목 스프레드시트 일반" in rtxt, rtxt[:160])
+            wlq = page.evaluate("""() => ({ n: document.querySelectorAll('.wronglist .wq').length,
+                tbl: document.querySelectorAll('.wronglist .wq .qtbl table').length,
+                txt: Array.from(document.querySelectorAll('.wronglist .wq')).map(x => x.innerText.replace(/\\s+/g, ' ')).join(' ') })""")
+            check("문어 결과 '틀린 문항' 목록에 워크시트 표 렌더(2개 이상)",
+                  wlq["n"] == 18 and wlq["tbl"] >= 2 and "녹차" in wlq["txt"] and "{{표" not in wlq["txt"], wlq)
+            page.locator("[data-act=go-main]").last.click()
+            page.wait_for_timeout(250)
+
             select_tab(page, "pickle")
             select_sub(page, "summary")
             check("피클 복귀 — 요약본 정상", "피클 요약본" in page.locator(".hero h2").inner_text())
-            check("새 5탭 검증 중 콘솔·페이지 오류 0건", not errors, errors[:3])
+            check("새 5탭·문어 탭 검증 중 콘솔·페이지 오류 0건", not errors, errors[:3])
 
             print("\n[12] 360px 모바일 폭 — 가로 넘침 없음")
             page.set_viewport_size({"width": 360, "height": 800})

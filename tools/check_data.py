@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""컴활 2급 필기 데이터 전수 점검 — 피클 탭 + 모모·버드·하크·뮤즈·Cue 탭.
+"""컴활 2급 필기 데이터 전수 점검 — 피클 탭 + 모모·버드·하크·뮤즈·Cue 탭 + 문어(2026 1~13회 520문항) 탭.
 사용: python3 tools/check_data.py
 """
 import json
@@ -14,6 +14,9 @@ FORBIDDEN = ["\ubcc0\uc561", "GM" + "DB", "GM" + "AB", "GM" + "SB", "\ub4c0\ub80
 EXPECT = {"r1": 40, "r2": 40, "r3": 19, "r4": 40, "r5": 40, "r6": 40, "r7": 40, "r8": 40}
 NEW_TABS = ["momo", "bird", "hack", "muse", "cue"]
 TAB_NAMES = {"momo": "모모", "bird": "버드", "hack": "하크", "muse": "뮤즈", "cue": "Cue"}
+OCTOPUS_TAB = "octopus"
+OCTOPUS_TOTAL = 520
+OCTOPUS_ROUNDS = {"r%d" % n: 40 for n in range(1, 14)}
 AREA_OK = ("컴퓨터 일반", "스프레드시트 일반")
 
 
@@ -61,6 +64,13 @@ def check_summary(tid, summ, errs, warns):
                 elif b["k"] == "ul":
                     if not b.get("x") or any(not str(i).strip() for i in b["x"]):
                         errs.append(f"{tid}: 빈 목록 {s['t']}")
+                elif b["k"] == "links":
+                    if not b.get("x"):
+                        errs.append(f"{tid}: 빈 링크 목록 {s['t']}")
+                    else:
+                        for l in b["x"]:
+                            if not str(l.get("t", "")).strip() or not str(l.get("u", "")).startswith("https://"):
+                                errs.append(f"{tid}: 링크 항목 형식 오류 {l}")
                 else:
                     errs.append(f"{tid}: 알 수 없는 블록 {b['k']}")
     if summ[0].get("id") != "nums":
@@ -135,6 +145,140 @@ def check_tab(tid, errs, warns, stats_all, seen_ids):
                       "stats": stats}
     check_summary(tid, summ, errs, warns)
     return qs, summ
+
+
+def check_octopus(errs, warns, seen_ids, app, sw, js_as):
+    """문어 탭 — 문어CBT 2026년 1~13회 기출 복원 520문항 · 워크시트 표 73개 · SVG 도해 1개."""
+    tid = OCTOPUS_TAB
+    qs = json.loads((HERE / "octopus_q.json").read_text(encoding="utf-8"))
+    summ = json.loads((HERE / "octopus_summary.json").read_text(encoding="utf-8"))
+    data_js, _ = load_js_obj(ROOT / "data" / f"{tid}.js", r"window\.VAR_INS_DATA\." + tid + r"\s*=\s*(\{.*\})\s*;\s*$")
+    summ_js, _ = load_js_obj(ROOT / "data" / f"{tid}_summary.js", r"window\.VAR_INS_SUMMARY\." + tid + r"\s*=\s*(\[.*\])\s*;\s*$")
+    if data_js.get("questions") != qs:
+        errs.append(f"{tid}: data/{tid}.js 문항이 tools/{tid}_q.json 과 다름")
+    if summ_js != summ:
+        errs.append(f"{tid}: data/{tid}_summary.js 요약이 tools/{tid}_summary.json 과 다름")
+    if data_js.get("id") != tid:
+        errs.append(f"{tid}: id {data_js.get('id')}")
+    if data_js.get("exam") != {"items": 40, "minutes": 40, "pass": 60, "perSubject": 40, "perItem": 5,
+                               "passText": "과목당 40점 이상 + 평균 60점 이상"}:
+        errs.append(f"{tid}: exam 설정 오류")
+    rounds = data_js.get("rounds", [])
+    if [r.get("id") for r in rounds] != ["r%d" % n for n in range(1, 14)]:
+        errs.append(f"{tid}: rounds id 순서 오류 {[r.get('id') for r in rounds]}")
+    if [r.get("name") for r in rounds] != ["%d회" % n for n in range(1, 14)]:
+        errs.append(f"{tid}: rounds 이름 오류 {[r.get('name') for r in rounds]}")
+    for n, r in enumerate(rounds, 1):
+        if ("https://www.sqldpass.com/blog/past-exam/computer-literacy-2-2026-%d" % n) not in (r.get("source") or ""):
+            errs.append(f"{tid}: {r.get('id')} 출처 URL 누락")
+
+    ids = [q["id"] for q in qs]
+    if len(ids) != OCTOPUS_TOTAL or len(set(ids)) != OCTOPUS_TOTAL:
+        errs.append(f"{tid}: 문항 수/id 고유 {len(ids)}/{len(set(ids))} != {OCTOPUS_TOTAL}")
+    dup = [i for i in ids if i in seen_ids]
+    if dup:
+        errs.append(f"{tid}: 다른 탭과 id 중복 {dup[:3]}")
+    seen_ids.update(ids)
+    cnt = Counter(q["round"] for q in qs)
+    if cnt != OCTOPUS_ROUNDS:
+        errs.append(f"{tid}: 회차별 문항 {dict(cnt)}")
+    for r in OCTOPUS_ROUNDS:
+        a = Counter(q["area"] for q in qs if q["round"] == r)
+        if a["컴퓨터 일반"] != 20 or a["스프레드시트 일반"] != 20:
+            errs.append(f"{tid} {r} 과목 비중 {dict(a)}")
+
+    n_tbl_q = n_tbl = n_fig_q = 0
+    for q in qs:
+        tag = q["id"]
+        if q["area"] not in AREA_OK:
+            errs.append(f"{tag} area {q['area']}")
+        if q.get("type") != "choice" or len(q["opts"]) != 4:
+            errs.append(f"{tag} 4지선다 아님")
+        if not (isinstance(q["ans"], int) and 0 <= q["ans"] < 4):
+            errs.append(f"{tag} ans 범위")
+        if len(set(norm(o) for o in q["opts"])) != 4:
+            errs.append(f"{tag} 보기 중복")
+        if any(not o.strip() for o in q["opts"]):
+            errs.append(f"{tag} 빈 보기")
+        if not q["stem"].strip() or len(q["exp"].strip()) < 10:
+            errs.append(f"{tag} 발문/해설 비어 있음")
+        for fld in [q["stem"], q["exp"]] + q["opts"]:
+            if "<span" in fld or "<table" in fld or "<svg" in fld or "<div" in fld:
+                errs.append(f"{tag} 변환 안 된 HTML 태그")
+                break
+        ph = [int(x) for x in re.findall(r"\{\{표(\d+)\}\}", q["stem"])]
+        tbls = q.get("tables", [])
+        if len(ph) != len(tbls) or sorted(ph) != list(range(1, len(tbls) + 1)):
+            errs.append(f"{tag} 표 자리표시자 불일치 {ph} vs {len(tbls)}")
+        for t in tbls:
+            w = len(t["head"])
+            if not t["head"] or not t["rows"] or any(len(r) != w for r in t["rows"]):
+                errs.append(f"{tag} 표 구조 오류")
+        if tbls:
+            n_tbl_q += 1
+            n_tbl += len(tbls)
+        if q.get("fig"):
+            n_fig_q += 1
+            if not (ROOT / q["fig"]).exists():
+                errs.append(f"{tag} 그림 파일 없음 {q['fig']}")
+            if ("./" + q["fig"]) not in sw:
+                errs.append(f"{tag} 그림이 sw.js ASSETS 에 없음 {q['fig']}")
+
+    stems = Counter(norm(q["stem"]) for q in qs)
+    same_round_dup = []
+    cross_round_dup = []
+    for k, v in stems.items():
+        if v > 1:
+            items = [(q["id"], q["round"]) for q in qs if norm(q["stem"]) == k]
+            rs = [r for _, r in items]
+            if len(set(rs)) < len(rs):
+                same_round_dup.append(items)
+            else:
+                cross_round_dup.append({"stem": k[:60], "items": items})
+    for it in same_round_dup:
+        errs.append(f"{tid}: 같은 회차 안 발문 중복 " + ", ".join(i for i, _ in it))
+
+    stats = {}
+    for label, sub in [("all", qs)] + [("r%d" % n, [q for q in qs if q["round"] == "r%d" % n]) for n in range(1, 14)]:
+        dist = Counter(q["ans"] for q in sub)
+        stats[label] = {"n": len(sub), "ans": [dist.get(i, 0) for i in range(4)]}
+        if max(dist.values()) > len(sub) * 0.6:
+            warns.append(f"{tid} {label} 정답 번호 편중 {dict(dist)}")
+
+    check_summary(tid, summ, errs, warns)
+    link_n = sum(len(b.get("x") or []) for c in summ for s in c["sections"] for b in s["blocks"] if b["k"] == "links")
+    if link_n < 14:
+        errs.append(f"{tid}: 문어CBT 원문 출처 링크 {link_n}개")
+
+    # sw.js / index.html 등록
+    for fn in (f"./data/{tid}.js", f"./data/{tid}_summary.js"):
+        if fn not in sw:
+            errs.append(f"sw.js ASSETS 누락 {fn}")
+    for fn in ("data/octopus.js", "data/octopus_summary.js"):
+        if f'<script src="{fn}"></script>' not in (ROOT / "index.html").read_text(encoding="utf-8"):
+            errs.append(f"index.html script 누락 {fn}")
+
+    # assistants.js 메타
+    m = re.search(r"window\.VAR_INS_ASSISTANTS\s*=\s*(\[.*?\]);", js_as, re.S)
+    assistants = json.loads(m.group(1)) if m else []
+    a = next((x for x in assistants if x["id"] == tid), None)
+    if not a:
+        errs.append(f"assistants.js {tid} 항목 없음")
+    else:
+        c = a.get("counts", {})
+        if a.get("name") != "문어" or a.get("initial") != "문":
+            errs.append(f"assistants.js {tid} 이름/배지 오류")
+        if a.get("status") != "ready" or c.get("questions") != OCTOPUS_TOTAL or c.get("explain") != OCTOPUS_TOTAL:
+            errs.append(f"assistants.js {tid} status/counts 오류 {a}")
+        if c.get("chapters") != len(summ) or c.get("sections") != sum(len(ch["sections"]) for ch in summ):
+            errs.append(f"assistants.js {tid} chapters/sections 불일치 {c}")
+        if a.get("pdfs"):
+            errs.append(f"assistants.js {tid} pdfs 는 없어야 함")
+
+    return {"questions": len(qs), "rounds": dict(cnt), "areas": dict(Counter(q["area"] for q in qs)),
+            "summary": {"chapters": len(summ), "sections": sum(len(ch["sections"]) for ch in summ), "links": link_n},
+            "table_questions": n_tbl_q, "tables": n_tbl, "figure_questions": n_fig_q,
+            "cross_round_dup_stems": len(cross_round_dup), "stats": stats}
 
 
 def main():
@@ -292,6 +436,9 @@ def main():
         if not (ROOT / "data" / f"{tid}_summary.js").exists():
             errs.append(f"data/{tid}_summary.js 없음")
 
+    # 4-2) 문어 탭 (2026년 1~13회 520문항 · 표·SVG 도해)
+    octo_stats = check_octopus(errs, warns, seen_ids, app, sw, js_as)
+
     # 5) 금지 키워드
     for f in list((ROOT / "data").glob("*.js")) + [ROOT / "app.js", ROOT / "index.html", ROOT / "style.css",
                                                    ROOT / "manifest.json", ROOT / "sw.js"]:
@@ -305,12 +452,12 @@ def main():
         errs.append("localStorage 키 comhwal2_quiz_v1 아님")
     if "nh_risk_quiz_gemini_key_v1" not in app:
         errs.append("Gemini 공용 키 상수 없음")
-    if "comhwal2-quiz-v4" not in sw:
-        errs.append("sw.js CACHE 이름 v4 아님")
+    if "comhwal2-quiz-v5" not in sw:
+        errs.append("sw.js CACHE 이름 v5 아님")
     if "컴활2급" not in (ROOT / "manifest.json").read_text(encoding="utf-8"):
         errs.append("manifest short_name")
-    if "'v1.3'" not in app:
-        errs.append("VERSION_TAG v1.3 아님")
+    if "'v1.4'" not in app:
+        errs.append("VERSION_TAG v1.4 아님")
     if '"date": "2026-12-27"' not in js_as:
         errs.append("시험 날짜 2026-12-27 아님")
     if '"pass": 60' not in js_as or '"perSubject": 40' not in js_as:
@@ -330,7 +477,7 @@ def main():
     m = re.search(r"window\.VAR_INS_ASSISTANTS\s*=\s*(\[.*?\]);", js_as, re.S)
     assistants = json.loads(m.group(1)) if m else []
     amap = {a["id"]: a for a in assistants}
-    if [a["id"] for a in assistants] != ["pickle", "momo", "click", "bird", "hack", "cue", "muse"]:
+    if [a["id"] for a in assistants] != ["pickle", "momo", "click", "bird", "hack", "cue", "muse", "octopus"]:
         errs.append("assistants.js 탭 순서 오류")
     pdfs_all = {}
     for pm in re.finditer(r"\{ href: '([^']+)', file: '([^']+)', title: '([^']+)', sub: '([^']*)', pages: (\d+), size: '([^']+)' \}", app):
@@ -371,7 +518,8 @@ def main():
         errs.append("data/pickle_summary.js 장 누락")
 
     out = {"questions": len(qs), "rounds": dict(cnt), "summary": {"chapters": len(summ), "sections": nsec, "kinds": dict(kinds)},
-           "figures": len(fig_qs), "duplicate_stems": dup_stems, "stats": stats, "tabs": tabs_stats, "errors": errs, "warnings": warns}
+           "figures": len(fig_qs), "duplicate_stems": dup_stems, "stats": stats, "tabs": tabs_stats, "octopus": octo_stats,
+           "errors": errs, "warnings": warns}
     (HERE / "check_data_report.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False, indent=1))
     print("RESULT:", "PASS" if not errs else "FAIL")

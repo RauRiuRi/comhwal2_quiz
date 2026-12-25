@@ -3,7 +3,7 @@
 컴퓨터활용능력 2급 필기(2026-12-27 광주상공회의소 응시) 대비 PWA.
 `https://rauriuri.github.io/comhwal2_quiz/`
 
-`var_ins_quiz` v2.2의 7탭 틀(피클 · 모모 · 클릭 · 버드 · 하크 · Cue · 뮤즈)을 복제한 앱이다. **v1.1에서 피클에 이어 모모·버드·하크·뮤즈·Cue 5개 탭에 각각 요약본과 모의고사 2회분(80문항)·PDF 자료를 탑재**했고, 클릭 탭만 빈 상태다. **v1.2에서는 피클 탭에 실제 기출 2회분(3회차 · 2025 상시 5회, 4회차 · 2025 상시 2회, 각 40문항)을 추가**해 피클 179문항, 전체 앱 579문항이 됐다. **v1.3에서는 피클 탭에 2026년 상시 1·2·3회 실제 기출 120문항(각 40문항)을 더해 피클 299문항, 전체 앱 699문항(피클 299 + 5탭 400)이 됐다.** 그림·표·대화상자·워크시트 캡처가 있는 19문항은 시나공 PDF에서 크롭한 이미지(`figs/pickle/ch-*.jpg`)로 풀이 화면·오답노트·해설집에 표시한다.
+`var_ins_quiz` v2.2의 7탭 틀(피클 · 모모 · 클릭 · 버드 · 하크 · Cue · 뮤즈)을 복제한 앱이다. **v1.1에서 피클에 이어 모모·버드·하크·뮤즈·Cue 5개 탭에 각각 요약본과 모의고사 2회분(80문항)·PDF 자료를 탑재**했고, 클릭 탭만 빈 상태다. **v1.2에서는 피클 탭에 실제 기출 2회분(3회차 · 2025 상시 5회, 4회차 · 2025 상시 2회, 각 40문항)을 추가**해 피클 179문항, 전체 앱 579문항이 됐다. **v1.3에서는 피클 탭에 2026년 상시 1·2·3회 실제 기출 120문항(각 40문항)을 더해 피클 299문항, 전체 앱 699문항(피클 299 + 5탭 400)이 됐다.** 그림·표·대화상자·워크시트 캡처가 있는 19문항은 시나공 PDF에서 크롭한 이미지(`figs/pickle/ch-*.jpg`)로 풀이 화면·오답노트·해설집에 표시한다. **v1.4에서는 8번째 탭 `문어`(octopus)를 신설해 문어CBT의 2026년 1~13회 컴활 2급 필기 기출 복원 520문항을 담았다 — 전체 앱 1,219문항(피클 299 + 5탭 400 + 문어 520).** 워크시트 표 73개(71문항)는 구조화된 표(`tables`)로, SVG 도해 1개(oc-31)는 `figs/octopus/oc-31.svg` 로 표시한다.
 
 ## 시험 기준 (헤더·결과 판정에 반영)
 
@@ -40,7 +40,19 @@
 | 뮤즈 `muse` | 8장 21섹션 (시험 개요·이틀 계획 · 컴퓨터 일반 ①~③ · 스프레드시트 일반 ①~③ · 시험 직전 함정 목록) | 80 | `muse_summary_and_mock_2sets.pdf` (18쪽, 요약 1~8쪽 + 모의고사 1·2회차 + 정답·해설) |
 | Cue `cue` | 7장 12섹션 (이틀 합격 압축 요약 — 시험 구조·플랜 · 컴퓨터 일반 ①~③ · 스프레드시트 일반 ①~② · 확인한 자료) | 80 | `cue_summary.pdf` (6쪽) · `cue_questions.pdf` (8쪽) · `cue_answers.pdf` (5쪽) |
 
-- 원본 PDF를 바이트 그대로 복사해 ASCII 파일명으로 넣었다(`pdfs/{id}/`). 서비스워커 `CACHE`는 **`comhwal2-quiz-v4`**이며, 새 `data/*.js`와 2026 그림 19개까지 precache에 넣고 PDF는 네트워크 우선으로 받는다.
+- 원본 PDF를 바이트 그대로 복사해 ASCII 파일명으로 넣었다(`pdfs/{id}/`). 서비스워커 `CACHE`는 **`comhwal2-quiz-v5`**이며, 새 `data/*.js`와 2026 그림 19개·문어 탭 데이터·SVG 도해 1개까지 precache에 넣고 PDF는 네트워크 우선으로 받는다.
+
+## v1.4에서 추가한 문어 탭 (문어CBT 2026 1~13회 520문항)
+
+수호님 요청("싹긁어서 문어탭만들어서 넣어줘")으로 문어CBT(`sqldpass.com`)의 2026년 1~13회 컴활 2급 필기 기출 복원 글 13편(회차당 40문항)을 순차 수집해 8번째 탭 `octopus`(이름 `문어`, 배지 `문`, 인디고 `#4338CA`~`#818CF8`)로 넣었다.
+
+- 문항 id `oc-1`~`oc-520` · 회차 `r1`~`r13`(칩 이름 `1회`~`13회`, `전체 520문항`) · 회차마다 1과목 컴퓨터 일반 20 + 2과목 스프레드시트 일반 20 (1~20번/21~40번 순서 그대로).
+- 원문 HTML 백업: `../comhwal2_quiz_source_octopus/computer-literacy-2-2026-{1..13}.html` → 파서 `tools/build_octopus.py` → `tools/octopus_q.json`·`tools/octopus_summary.json` → `data/octopus.js`·`data/octopus_summary.js`.
+- **워크시트 표**: 문항 발문 안의 `<table>` 73개(71문항, oc-23·oc-66은 표 2개)를 `tables:[{head,rows}]` 구조로 옮기고 stem에는 `{{표N}}` 자리표시자만 둔다. 앱이 `tableHtml()`로 글자만 `esc()`한 `<table>`을 만들어 풀이 화면·오답노트·해설집(펼친 본문)·결과 '틀린 문항' 목록에서 모두 표로 렌더한다. 표 래퍼 `.qtbl`은 가로 스크롤(360px 대응).
+- **그림**: `<img>` 태그는 없었고 문항 안 SVG 도해가 1개(oc-31, 1회 31번 [B2:D5] 워크시트) 있어 `figs/octopus/oc-31.svg`로 저장해 `fig` 필드로 연결했다.
+- **요약본**: 별도 요약 PDF가 없어 `octopus_summary.js`에 출제 영역 안내(표·목록·팁) + 문어 탭 사용법 + 문어CBT 원문 출처 링크 카드(1~13회 + 전체 목록, 14개)를 넣었다. 첫 장 `defaultOpen`으로 펼쳐 보여 빈 화면이 아니다. PDF 다운로드 영역은 없다.
+- 기존 피클·모모·클릭·버드·하크·Cue·뮤즈 7탭 데이터는 수정하지 않았다.
+- 정답 분포(520): ① 129 · ② 137 · ③ 129 · ④ 125. 회차 간 같은 발문이 28쌍 있으나(원문 복원 반복) 회차 안 중복은 0이다.
 - `data/assistants.js`의 `momo`·`bird`·`hack`·`muse`·`cue`는 `"status": "ready"` + `counts`(chapters·sections·questions·explain) + `pdfs`(다운로드 링크 목록)를 갖고, PDF 카드의 실제 표(PDFS)는 `app.js`에 있다(둘의 일치는 `tools/check_data.py`가 검증).
 - `tools/pdf_crosscheck_tabs.py`가 pypdf(다른 추출 엔진)로 각 PDF를 다시 읽어 **발문 80/80 · 보기 320/320 · 해설 80/80이 PDF 원문에 있는지, 정답이 PDF 정답표(·해설 표시)와 80/80 같은지**를 대조한다 → 불일치 0건.
 - 원문 PDF의 추출 손상 3곳만 복원했다: 하크 요약 `μs`(PDF에선 `\x00s`), 하크 모의 2회 5번 해설 `(4)는 HDD 설명입니다.`(PDF에선 `\x00는`), Cue 2회 6번 보기 ④ `-16,384~16,383`(PDF에선 물결표 소실). 그 밖의 원문 특이사항(보기 번호 편중 등)은 보고서 참고.
@@ -110,7 +122,7 @@
 - `pickMock`: 두 과목이면 20/20 균형 출제.
 - AI 프롬프트(AI 새 40문항·AI 변형): 컴활 2급 필기 출제위원, 전부 4지선다, 컴퓨터 일반/스프레드시트 일반 비중, Windows 11·MS Office 2021·AI 기초/윤리 기준, 해설에 `<br><b>함정 — …</b>` 허용.
 - `localStorage` 키: `comhwal2_quiz_v1` (진도·오답·UI 상태). Gemini 키는 기존 도메인 공용 `nh_risk_quiz_gemini_key_v1` 유지. 구버전 탭 이관 코드(부이→모모 등)와 원본 앱의 종목·시험 기본값과 문구는 모두 교체했다.
-- 버전 태그 `v1.3` (v1.0 → v1.1: 5개 탭 추가, `CACHE` `comhwal2-quiz-v2` → v1.2: 피클 3·4회차 80문항 추가, `CACHE` `comhwal2-quiz-v3` → v1.3: 피클 2026 상시 1·2·3회 120문항 + 그림 19개 추가, `CACHE` `comhwal2-quiz-v4`).
+- 버전 태그 `v1.4` (v1.0 → v1.1: 5개 탭 추가, `CACHE` `comhwal2-quiz-v2` → v1.2: 피클 3·4회차 80문항 추가, `CACHE` `comhwal2-quiz-v3` → v1.3: 피클 2026 상시 1·2·3회 120문항 + 그림 19개 추가, `CACHE` `comhwal2-quiz-v4` → v1.4: 문어 탭 520문항 + 워크시트 표 73개 + SVG 도해 1개, `CACHE` `comhwal2-quiz-v5`).
 
 ## 파일
 
@@ -118,11 +130,14 @@
 index.html              앱 셸
 style.css               디자인 토큰·모바일 레이아웃 (결과 과목 점수 줄 추가)
 app.js                  라우팅·요약 렌더·퀴즈·채점(과락)·해설·Gemini
-data/assistants.js      7탭 정의 + 시험 정보
+data/assistants.js      8탭 정의 + 시험 정보
 data/pickle.js          299문항 (생성물 — tools/build_pickle.py)
 data/pickle_summary.js  요약 11장 40섹션 (생성물 — tools/build_pickle.py)
 data/{momo,bird,hack,muse,cue}.js · data/{id}_summary.js  각 탭 80문항·요약 (생성물 — tools/build_tabs.py)
 data/click.js           빈 템플릿
+data/octopus.js         520문항 (생성물 — tools/build_octopus.py)
+data/octopus_summary.js 문어 탭 안내·출처 링크 (생성물 — tools/build_octopus.py)
+figs/octopus/oc-31.svg  1회 31번 워크시트 SVG 도해
 data/README.md          자료 넣는 형식
 pdfs/pickle/*.pdf       PDF 6종 (ASCII 파일명, 원본 그대로)
 figs/pickle/ch-*.jpg    2026 상시 그림 문항 19개 (시나공 PDF 크롭)
@@ -134,7 +149,9 @@ tools/comhwal2_summary.json   요약 원본 (블록 형식)
 tools/build_pickle.py         원본 JSON → data/pickle.js · data/pickle_summary.js
 tools/build_tabs.py           tools/{id}_q.json · {id}_summary.json → data/{id}.js · data/{id}_summary.js (5탭)
 tools/{momo,bird,hack,muse,cue}_q.json · *_summary.json   v1.1 5탭 원본 JSON
-tools/check_data.py           데이터 전수 점검 (피클 + 5탭 · 정답 분포·길이 편향·요약 구조·금지 키워드·PDFS 일치)
+tools/check_data.py           데이터 전수 점검 (피클 + 5탭 + 문어 탭 · 정답 분포·길이 편향·요약 구조·금지 키워드·PDFS 일치)
+tools/build_octopus.py        원문 HTML(../comhwal2_quiz_source_octopus) → tools/octopus_q.json · octopus_summary.json → data/octopus.js · octopus_summary.js + figs/octopus/*.svg
+python3 tools/build_octopus.py  # 문어 탭 재생성 (원문 HTML 폴더 필요)
 tools/pdf_crosscheck.py       피클 PDF 3종 ↔ 데이터 전수 대조 (정답표·정답·발문·해설) — v1.0 1·2회차 PDF 기준
 tools/pdf_crosscheck_tabs.py  5탭 PDF 9종 ↔ 데이터 전수 대조 (발문·보기·해설·정답표)
 tools/test_ui.py              Playwright 통합 검증 (390·360·다크, 스크린샷 저장)

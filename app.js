@@ -15,7 +15,7 @@
     '컴퓨터 일반': '1과목 컴퓨터 일반', '스프레드시트 일반': '2과목 스프레드시트 일반'
   };
   var ORDER = ['컴퓨터 일반', '스프레드시트 일반'];
-  var VERSION_TAG = 'v1.3';   /* v1.3: 피클 탭에 2026 상시 1·2·3회 실제 기출 120문항 추가 + 그림 문항 이미지 표시 (총 299문항) */
+  var VERSION_TAG = 'v1.4';   /* v1.4: 문어(octopus) 탭 — 문어CBT 2026년 1~13회 기출 복원 520문항 + 워크시트 표 렌더링 (총 1,219문항) */
   var STATE_V = 2;   /* v2: 문제집·해설집 기본 세트를 '전체'에서 첫 세트로 변경 */
 
   /* AI 탭별 PDF 자료 — 저장소 pdfs/{id}/ 의 실제 파일. 서비스워커가 미리 받아 두지 않는다. */
@@ -66,6 +66,40 @@
   function figHtml(q) {
     if (!q || !q.fig) return '';
     return '<figure class="qfig"><img src="' + esc(q.fig) + '" alt="문제 그림" loading="lazy"></figure>';
+  }
+  /* 워크시트 표 — 문어 탭 문항은 tables:[{head, rows}] 를 갖고, stem 안의 {{표N}} 자리표시자를
+     안전한 <table> 마크업(글자만 esc)으로 바꿔 끼운다. 풀이·오답노트·해설집 모두에서 같은 표를 쓴다. */
+  function tableHtml(t) {
+    if (!t || !t.rows) return '';
+    var h = '';
+    if (t.head && t.head.length) {
+      h += '<thead><tr>' + t.head.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead>';
+    }
+    h += '<tbody>' + t.rows.map(function (r) {
+      return '<tr>' + (r || []).map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody>';
+    return '<div class="qtbl"><table>' + h + '</table></div>';
+  }
+  function hasTables(q) { return !!(q && q.tables && q.tables.length); }
+  function stemHtml(q) {
+    if (!q) return '';
+    var s = rich(q.stem || '');
+    if (hasTables(q)) {
+      s = s.replace(/\{\{표(\d+)\}\}/g, function (m, n) {
+        var t = q.tables[(+n) - 1];
+        return t ? tableHtml(t) : '';
+      });
+      s = s.replace(/<br>\s*(<div class="qtbl">)/g, '$1').replace(/(<\/div>)\s*<br>/g, '$1');
+    }
+    return s;
+  }
+  function stemHeadHtml(q) {
+    var s = rich((q && q.stem) || '');
+    if (hasTables(q)) {
+      s = s.replace(/\{\{표\d+\}\}<br>/g, '').replace(/<br>\s*\{\{표\d+\}\}/g, '').replace(/\{\{표\d+\}\}/g, '');
+      s = s.replace(/(<br>\s*)+/g, '<br>').replace(/^(<br>)+|(<br>)+$/g, '');
+    }
+    return s;
   }
   var ICONS = {
     book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/>',
@@ -350,9 +384,13 @@
   }
 
   /* ---------------------------------------------------------------- 요약본 */
+  function chapOpen(c, p) {
+    /* c.defaultOpen 인 장(문어 탭 안내)은 사용자가 접기 전까지 펼쳐 둔다 */
+    return p.open[c.id] != null ? !!p.open[c.id] : !!c.defaultOpen;
+  }
   function viewSummary(aid) {
     var d = D(aid), p = P(aid), a = A(aid);
-    var openCount = d.summary.filter(function (c) { return p.open[c.id]; }).length;
+    var openCount = d.summary.filter(function (c) { return chapOpen(c, p); }).length;
     var allOpen = d.summary.length > 0 && openCount === d.summary.length;
     var hero = '<div class="card hero" style="--ac:' + a.a1 + ';--ac2:' + a.a2 + '">' +
       '<div class="hi">' + icon('book', 22) + '</div>' +
@@ -360,7 +398,7 @@
       '<p>' + d.summary.length + '개 장 · ' + countSections(d) + '개 핵심 카드</p></div></div>';
 
     var chapters = d.summary.map(function (c, i) {
-      var open = !!p.open[c.id];
+      var open = chapOpen(c, p);
       var num = c.id === 'nums' ? '★' : (i);
       return '<section class="card chap' + (open ? ' open' : '') + '">' +
         '<button class="chh" data-act="chap" data-id="' + esc(c.id) + '" aria-expanded="' + open + '">' +
@@ -391,6 +429,13 @@
         '</tr></thead><tbody>' + (b.rows || []).map(function (r) {
           return '<tr>' + r.map(function (c) { return '<td>' + rich(c) + '</td>'; }).join('') + '</tr>';
         }).join('') + '</tbody></table></div>';
+    }
+    if (b.k === 'links') {
+      return '<div class="srclinks">' + (b.x || []).map(function (l) {
+        return '<a class="srclink" href="' + esc(l.u) + '" target="_blank" rel="noopener noreferrer">' +
+          '<span class="sl-t"><b>' + esc(l.t) + '</b><i>' + esc(String(l.u || '').replace(/^https?:\/\//, '')) + '</i></span>' +
+          '<span class="sl-ic">' + icon('arrow', 15) + '</span></a>';
+      }).join('') + '</div>';
     }
     if (b.k === 'tip' || b.k === 'trap') {
       var isTrap = b.k === 'trap';
@@ -673,7 +718,7 @@
     }
 
     var card = '<div class="card qcard" style="--ac:' + a.a1 + '">' +
-      meta + '<div class="qstem">' + rich(q.stem) + '</div>' + figHtml(q) +
+      meta + '<div class="qstem">' + stemHtml(q) + '</div>' + figHtml(q) +
       '<div class="opts" style="--ac:' + a.a1 + ';--ac2:' + a.a2 + '">' + opts + '</div>' + fb + '</div>';
 
     var last = SESS.i >= SESS.questions.length - 1;
@@ -885,7 +930,7 @@
     });
     var score = total ? Math.round(correct / total * 100) : 0;
     var wrong = sess.questions.filter(function (q) { return sess.answers[q.id] !== q.ans; }).map(function (q) {
-      return { id: q.id, baseId: q.baseId || '', ai: !!q.ai, stem: q.stem, area: q.area, answer: q.ans, opts: q.opts, exp: q.exp, picked: sess.answers[q.id] };
+      return { id: q.id, baseId: q.baseId || '', ai: !!q.ai, stem: q.stem, area: q.area, answer: q.ans, opts: q.opts, exp: q.exp, tables: q.tables, fig: q.fig, picked: sess.answers[q.id] };
     });
     var elapsed = Math.min(sess.limitSec || 0, Math.floor((Date.now() - sess.startedAt) / 1000)) || Math.floor((Date.now() - sess.startedAt) / 1000);
     var partArr = ORDER.filter(function (a) { return parts[a]; }).map(function (a) { return parts[a]; });
@@ -960,7 +1005,7 @@
         '<button class="chip" data-act="retry-wrong">오답만 다시 풀기</button></div>' +
         '<div class="card wronglist">' + r.wrong.slice(0, 20).map(function (w) {
           var answer = w.opts.length === 2 ? (w.answer === 0 ? 'O' : 'X') : (w.answer + 1) + '. ' + w.opts[w.answer];
-          return '<div class="wq"><b>' + rich(w.stem) + '</b><span>정답 ' + esc(answer) + (w.picked == null ? ' · 답 없음' : '') + '</span></div>';
+          return '<div class="wq"><b>' + stemHtml(w) + '</b><span>정답 ' + esc(answer) + (w.picked == null ? ' · 답 없음' : '') + '</span></div>';
         }).join('') + (wrongN > 20 ? '<div class="wq"><b class="muted">외 ' + (wrongN - 20) + '문항은 오답노트에서 볼 수 있어요</b></div>' : '') + '</div>';
     }
 
@@ -1017,7 +1062,7 @@
         '<span class="badge">' + typeLabel(q) + '</span>' +
         (it.ai ? '<span class="badge ac" style="--ac:' + a.a1 + '">🤖 AI 변형</span>' : '') +
         (w.n ? '<span class="badge warn">' + w.n + '번 틀림</span>' : '') + '</div>' +
-        '<b style="font-size:13.5px;line-height:1.55">' + rich(q.stem) + '</b>' + figHtml(q) + expHtml +
+        '<div class="wstem">' + stemHtml(q) + '</div>' + figHtml(q) + expHtml +
         '<div class="row" style="margin-top:9px;gap:6px">' +
         '<button class="chip" data-act="' + (it.ai ? 'wrong-exp' : 'wrong-open') + '" data-id="' + esc(q.id) + '">해설 보기</button>' +
         '<button class="chip" data-act="wrong-remove" data-id="' + esc(q.id) + '"' + (it.ai ? ' data-ai="1"' : '') + '>' + icon('trash', 13) + '빼기</button>' +
@@ -1058,12 +1103,12 @@
       return '<article class="card ex' + (open ? ' open' : '') + '" data-qid="' + esc(q.id) + '">' +
         '<button class="exh" data-act="ex-toggle" data-id="' + esc(q.id) + '" aria-expanded="' + open + '">' +
         '<span class="en">' + (i + 1) + '</span>' +
-        '<span class="et"><b>' + rich(q.stem) + '</b><span class="tags">' +
+        '<span class="et"><b>' + stemHeadHtml(q) + '</b><span class="tags">' +
         '<span class="badge">' + esc(areaFull(q.area)) + '</span>' +
         '<span class="badge">' + typeLabel(q) + '</span>' +
         '<span class="badge ' + (p.wrong[q.id] ? 'warn' : '') + '">' + (p.wrong[q.id] ? '오답 ' + p.wrong[q.id].n + '회' : (p.prog[q.id] && p.prog[q.id].ok ? '정답' : '미학습')) + '</span>' +
         '</span></span><span class="cv">' + icon('chevron', 18) + '</span></button>' +
-        '<div class="ebdy">' + figHtml(q) +
+        '<div class="ebdy">' + (hasTables(q) ? '<div class="exstem">' + stemHtml(q) + '</div>' : '') + figHtml(q) +
         '<div class="opts" style="--ac:' + a.a1 + '">' + q.opts.map(function (o, k) {
           return '<div class="opt' + (k === q.ans ? ' ok' : ' dim') + '"><span class="ob">' +
             (q.opts.length === 2 ? (k === 0 ? 'O' : 'X') : CIRC[k]) + '</span><span class="ot">' + rich(o) + '</span>' +
@@ -1243,7 +1288,7 @@
     return 'Gemini 응답 오류(' + status + ')';
   }
   function plain(v) {
-    return String(v == null ? '' : v).replace(/\*\*/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return String(v == null ? '' : v).replace(/\{\{표\d+\}\}/g, ' [표] ').replace(/\*\*/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function summaryText(d) {
     var chunks = [];
@@ -1253,6 +1298,7 @@
         var b = ['### ' + plain(s.t)];
         (s.blocks || []).forEach(function (x) {
           if (x.k === 'ul') (x.x || []).forEach(function (t) { b.push('- ' + plain(t)); });
+          else if (x.k === 'links') (x.x || []).forEach(function (l) { b.push('- ' + plain(l.t) + ' ' + plain(l.u)); });
           else if (x.k === 'table') {
             b.push((x.head || []).map(plain).join(' | '));
             (x.rows || []).forEach(function (r) { b.push(r.map(plain).join(' | ')); });
@@ -1579,12 +1625,13 @@
       case 'chap': {
         var cid = el.getAttribute('data-id');
         var p = P(aid);
-        p.open[cid] = !p.open[cid]; save(); render({ keepScroll: true });
+        var ch = D(aid).summary.filter(function (x) { return x.id === cid; })[0] || {};
+        p.open[cid] = !chapOpen(ch, p); save(); render({ keepScroll: true });
         break;
       }
       case 'chap-all': {
         var pp = P(aid), d = D(aid);
-        var all = d.summary.every(function (c) { return pp.open[c.id]; });
+        var all = d.summary.every(function (c) { return chapOpen(c, pp); });
         d.summary.forEach(function (c) { pp.open[c.id] = !all; });
         save(); render({ keepScroll: true });
         break;
@@ -1715,7 +1762,7 @@
           if (hit) return hit;
           /* AI 변형·재출제 문항은 결과 기록에 문항 내용이 들어 있으니 그것으로 되살린다 */
           return { id: w.id, baseId: w.baseId || '', area: w.area, type: (w.opts && w.opts.length === 2) ? 'ox' : 'choice',
-            stem: w.stem, opts: (w.opts || []).slice(), ans: w.answer, exp: w.exp, ai: true };
+            stem: w.stem, opts: (w.opts || []).slice(), ans: w.answer, exp: w.exp, tables: w.tables, fig: w.fig, ai: true };
         }).filter(Boolean);
         if (wq.length) startSession(rr.aid, wq, 'instant', '오답 복습 · ' + wq.length + '문항', 'wrong', true);
         else toast('다시 풀 문항이 없어요');

@@ -26,6 +26,10 @@ window.VAR_INS_ASSISTANTS = [
     "id": "muse", "name": "뮤즈", "initial": "뮤", "a1": "#C7374A", "a2": "#E58796", "role": "요약·모의고사 2회차",
     "status": "ready", "counts": { "chapters": 8, "sections": 21, "questions": 80, "explain": 80 },
     "pdfs": ["pdfs/muse/muse_summary_and_mock_2sets.pdf"]
+  },
+  {
+    "id": "octopus", "name": "문어", "initial": "문", "a1": "#4338CA", "a2": "#818CF8", "role": "2026 기출 1~13회 · 520문항",
+    "status": "ready", "counts": { "chapters": 1, "sections": 3, "questions": 520, "explain": 520 }
   }
 ];
 

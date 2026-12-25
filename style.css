@@ -260,6 +260,37 @@ u { text-underline-offset: 3px; }
 .tbl th, .tbl td { word-break: keep-all; }
 .tbl table tr td:first-child:not(:only-child) { min-width: 80px; }
 
+/* 문어 탭 워크시트 표 — 문항 발문 · 오답노트 · 해설집 공통 */
+.qtbl {
+  max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  margin: 8px 0 6px; border-radius: 12px; border: 1px solid var(--line);
+  background: #fff; text-align: left;
+}
+.qtbl table { border-collapse: collapse; width: 100%; font-size: 12.4px; line-height: 1.5; }
+.qtbl th, .qtbl td {
+  padding: 7px 9px; border-bottom: 1px solid var(--line2); border-right: 1px solid var(--line2);
+  text-align: left; vertical-align: middle; white-space: nowrap; word-break: keep-all;
+}
+.qtbl th { background: #F1F5FB; color: #44566F; font-weight: 700; font-size: 11.6px; }
+.qtbl td { color: var(--ink2); font-weight: 500; }
+.qtbl td:first-child { color: var(--ink); font-weight: 700; }
+.qtbl th:last-child, .qtbl td:last-child { border-right: 0; }
+.qtbl tr:last-child td { border-bottom: 0; }
+.wstem { font-size: 13.5px; line-height: 1.55; font-weight: 700; }
+.wstem .qtbl, .wq .qtbl { margin: 6px 0 4px; }
+.ex .exstem { margin: 2px 0 10px; font-size: 13px; line-height: 1.6; font-weight: 600; }
+
+/* 문어 탭 요약본 — 문어CBT 원문 출처 링크 카드 */
+.srclinks { display: grid; gap: 6px; margin: 8px 0 2px; }
+.srclink {
+  display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 11px;
+  background: #F7F9FC; border: 1px solid var(--line2); color: var(--ink2); text-decoration: none;
+}
+.srclink .sl-t { flex: 1; min-width: 0; }
+.srclink b { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.srclink i { display: block; font-style: normal; font-size: 10.5px; color: var(--muted2); overflow-wrap: anywhere; }
+.srclink .sl-ic { color: var(--ac); flex: none; }
+
 .callout {
   margin: 8px 0 10px; padding: 10px 12px; border-radius: 12px;
   font-size: 12.8px; line-height: 1.6;
